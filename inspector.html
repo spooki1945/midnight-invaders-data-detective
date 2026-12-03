@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Inspector · Repository of Remnants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="data-detective.css">
+</head>
+<body>
+<div class="app">
+<aside class="side" id="ddSide">
+<div class="brand"><div class="mark">RR</div><h2>Repository<br>of Remnants</h2><small>2006 – 2046</small></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="inspector.html" class="active" aria-current="page">Data Inspector</a>
+<a href="simulation.html">Simulation</a>
+<a href="decisions.html">Decision History</a>
+</nav>
+<p class="motto">Preserve.<br>Verify. Remember.</p>
+</aside>
+<main class="main">
+<div class="top"><button class="menu-btn" id="ddMenu" aria-label="Menu">☰</button><span class="label">National Museum of Human Achievements</span></div>
+<header class="head"><div><h1>Data Inspector</h1><p class="sub">Explore the sources and check the integrity of our data.</p></div><button class="btn" id="ddRun">▶ Run Analysis</button></header>
+<section class="grid g3">
+<div class="card"><div class="label">Records submitted</div><div class="big" id="ddInspTotal">–</div></div>
+<div class="card"><div class="label">Anomalies</div><div class="big" id="ddInspAnomaly">–</div></div>
+<div class="card"><div class="label">Integrity rate</div><div class="big" id="ddInspIntegrity">–</div></div>
+</section>
+<section class="card mt"><h3>Detected anomalies</h3><div id="ddIssues"></div><p class="sub" id="ddStamp"></p></section>
+<section class="card mt"><h3>Archive records</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Year</th><th>Wing</th><th>Source</th><th>Status</th></tr></thead><tbody id="ddRecords"></tbody></table></div></section>
+<section class="card mt"><div class="label">Calculation rule</div><p id="ddRule"></p></section>
+</main>
+</div>
+<script src="data-detective.js"></script>
+<script src="data-detective-ui.js"></script>
+</body>
+</html>

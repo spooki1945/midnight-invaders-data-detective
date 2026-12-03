@@ -1,289 +1,40 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Musée 2006–2046 — Data Detective</title>
-  <style>
-    body {
-      margin: 0;
-      padding: 24px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-    }
-    .container {
-      max-width: 820px;
-      margin: 0 auto;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 24px;
-    }
-    .metric-box {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: #0f172a;
-      border: 1px solid #38bdf8;
-      border-radius: 12px;
-      padding: 18px;
-      margin: 20px 0;
-    }
-    .metric-num {
-      font-size: 2.2rem;
-      font-weight: 800;
-      color: #38bdf8;
-    }
-    button {
-      cursor: pointer;
-      border: 1px solid #475569;
-      background: #334155;
-      color: #f8fafc;
-      padding: 9px 14px;
-      border-radius: 8px;
-      font-weight: 600;
-    }
-    button:hover {
-      background: #475569;
-    }
-    .btn-primary {
-      background: #0284c7;
-      border-color: #0284c7;
-    }
-    .btn-primary:hover {
-      background: #0369a1;
-    }
-    .btn-accept {
-      background: #15803d;
-      border-color: #15803d;
-    }
-    .btn-verify {
-      background: #b45309;
-      border-color: #b45309;
-    }
-    .panel {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 20px;
-      margin-top: 16px;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin: 12px 0;
-    }
-    .compare {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      margin: 14px 0;
-    }
-    .card {
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 14px;
-    }
-    .card-val {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-top: 4px;
-    }
-    input[type="text"] {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background: #1e293b;
-      color: #f8fafc;
-      margin: 8px 0 12px;
-    }
-    ul {
-      padding-left: 20px;
-      margin: 8px 0;
-    }
-    li {
-      margin-bottom: 6px;
-    }
-    .muted {
-      color: #94a3b8;
-      font-size: 0.92rem;
-    }
-    .rule-box {
-      background: #1e293b;
-      border-left: 4px solid #38bdf8;
-      padding: 10px 14px;
-      border-radius: 6px;
-      margin: 10px 0;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard · Repository of Remnants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="data-detective.css">
 </head>
 <body>
-  <main class="container">
-    <h1>Musée des Réussites de l'Humanité (2006–2046)</h1>
-    <p class="muted">
-      De retour d'un bref passage en 2046 avec des souvenirs qui s'effacent, vérifiez la fiabilité des données
-      du musée avant de les valider.
-    </p>
-
-    <div class="metric-box">
-      <div>
-        <div class="muted">Œuvres fiables affichées (2006–2046)</div>
-        <div id="metric-value" class="metric-num">0</div>
-      </div>
-      <button id="toggle-btn" class="btn-primary" type="button">
-        🔍 Fiabilité du résultat (Data Detective)
-      </button>
-    </div>
-
-    <section id="panel" class="panel" hidden>
-      <h2>Data Detective : peut-on faire confiance à ce résultat ?</h2>
-
-      <h3>1. Données sources &amp; règle de calcul</h3>
-      <div id="rule-text" class="rule-box"></div>
-      <p id="summary-text" class="muted"></p>
-      <ul id="source-list"></ul>
-
-      <h3>2. Rejouer une incohérence &amp; comparer</h3>
-      <div class="row">
-        <button data-scenario="duplicate" type="button">Rejouer doublon</button>
-        <button data-scenario="missing" type="button">Rejouer donnée manquante</button>
-        <button data-scenario="inconsistent" type="button">Rejouer donnée incohérente</button>
-      </div>
-
-      <div id="replay-box" hidden>
-        <p><strong id="anomaly-title"></strong></p>
-        <p id="anomaly-detail" class="muted"></p>
-
-        <div class="compare">
-          <div class="card">
-            <div class="muted">Résultat initial (avec anomalie)</div>
-            <div id="before-val" class="card-val">-</div>
-          </div>
-          <div class="card">
-            <div class="muted">Résultat après correction</div>
-            <div id="after-val" class="card-val">-</div>
-          </div>
-        </div>
-
-        <label for="motif-input">3. Motif de votre décision :</label>
-        <input
-          id="motif-input"
-          type="text"
-          placeholder="Ex. : Doublon retiré / Donnée 2046 à vérifier"
-        />
-
-        <div class="row">
-          <button id="accept-btn" class="btn-accept" type="button">Accepter la correction</button>
-          <button id="verify-btn" class="btn-verify" type="button">Laisser à vérifier</button>
-        </div>
-      </div>
-
-      <h3>4. Journal des décisions</h3>
-      <ul id="log-list">
-        <li class="muted">Aucune décision enregistrée pour le moment.</li>
-      </ul>
-    </section>
-  </main>
-
-  <script src="data-detective.js"></script>
-  <script>
-    let currentRecords = DD_BASE_RECORDS.map((r) => ({ ...r }));
-    let activeReplay = null;
-
-    function renderMain() {
-      const res = ddEvaluateExhibits(currentRecords);
-      document.getElementById("metric-value").textContent = String(res.count);
-      document.getElementById("rule-text").textContent = res.rule;
-      document.getElementById("summary-text").textContent =
-        `Résultat fiable actuel : ${res.count} œuvre(s) valide(s) sur ${res.totalInputRecords} entrée(s) analysée(s).`;
-
-      const list = document.getElementById("source-list");
-      list.innerHTML = "";
-      res.validItems.forEach((item) => {
-        const li = document.createElement("li");
-        li.textContent = `${item.id} — ${item.title} (${item.year}, aile ${item.wing}, source : ${item.source})`;
-        list.appendChild(li);
-      });
-    }
-
-    function renderLog() {
-      const list = document.getElementById("log-list");
-      const entries = ddGetAuditLog();
-      list.innerHTML = "";
-
-      if (entries.length === 0) {
-        list.innerHTML = '<li class="muted">Aucune décision enregistrée pour le moment.</li>';
-        return;
-      }
-
-      entries.forEach((entry) => {
-        const li = document.createElement("li");
-        li.textContent =
-          `[${entry.timestamp}] ${entry.decisionLabel} — ${entry.anomalyTitle} (${entry.initialResult} → ${entry.correctedResult}) | Motif : ${entry.motif}`;
-        list.appendChild(li);
-      });
-    }
-
-    document.getElementById("toggle-btn").addEventListener("click", () => {
-      const panel = document.getElementById("panel");
-      panel.toggleAttribute("hidden");
-      if (!panel.hasAttribute("hidden")) {
-        renderMain();
-        renderLog();
-      }
-    });
-
-    document.querySelectorAll("[data-scenario]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const type = btn.getAttribute("data-scenario");
-        const replay = ddReplayAnomaly(type, currentRecords);
-
-        activeReplay = replay;
-        document.getElementById("replay-box").removeAttribute("hidden");
-        document.getElementById("anomaly-title").textContent = replay.anomalyTitle;
-        document.getElementById("anomaly-detail").textContent = replay.anomalyDetail;
-        document.getElementById("before-val").textContent = String(replay.initialResult);
-        document.getElementById("after-val").textContent = String(replay.correctedResult);
-      });
-    });
-
-    function recordDecision(decisionCode, applyCorrection) {
-      if (!activeReplay) return;
-      const motifInput = document.getElementById("motif-input");
-
-      ddSaveUserDecision({
-        anomalyTitle: activeReplay.anomalyTitle,
-        decision: decisionCode,
-        motif: motifInput.value,
-        initialResult: activeReplay.initialResult,
-        correctedResult: activeReplay.correctedResult
-      });
-
-      if (applyCorrection) {
-        currentRecords = activeReplay.correctedRecords.map((r) => ({ ...r }));
-        renderMain();
-      }
-
-      motifInput.value = "";
-      renderLog();
-    }
-
-    document.getElementById("accept-btn").addEventListener("click", () => {
-      recordDecision("ACCEPTED", true);
-    });
-
-    document.getElementById("verify-btn").addEventListener("click", () => {
-      recordDecision("TO_VERIFY", false);
-    });
-
-    renderMain();
-  </script>
+<div class="app">
+<aside class="side" id="ddSide">
+<div class="brand"><div class="mark">RR</div><h2>Repository<br>of Remnants</h2><small>2006 – 2046</small></div>
+<nav class="nav">
+<a href="index.html" class="active" aria-current="page">Dashboard</a>
+<a href="inspector.html">Data Inspector</a>
+<a href="simulation.html">Simulation</a>
+<a href="decisions.html">Decision History</a>
+</nav>
+<p class="motto">Preserve.<br>Verify. Remember.</p>
+</aside>
+<main class="main">
+<div class="top"><button class="menu-btn" id="ddMenu" aria-label="Menu">☰</button><span class="label">National Museum of Human Achievements</span></div>
+<header class="head"><div><h1>Dashboard</h1><p class="sub">A glance at the reliability of our heritage data.</p></div><div class="museum">Musée National des Réussites de l'Humanité<br>(2006 – 2046)</div></header>
+<section class="grid g2">
+<div class="card"><div class="label">Valid exhibits</div><div class="big" id="ddTotal">–</div><p class="sub" id="ddTotalSub"></p></div>
+<div class="card"><div class="label">Data reliability</div><div class="big" id="ddReliability">–</div><div class="bar"><i id="ddBar" style="width:0"></i></div></div>
+</section>
+<section class="grid g2 mt">
+<div class="card"><h3>Museum wings</h3><div class="grid g3" id="ddWings"></div></div>
+<div class="card"><h3>Recent alerts</h3><p id="ddAlert"></p><p class="sub" id="ddAlertSub"></p><a class="btn mt" href="inspector.html">Open inspector →</a></div>
+</section>
+<section class="card mt"><div class="label">Calculation rule</div><p id="ddRule"></p></section>
+</main>
+</div>
+<script src="data-detective.js"></script>
+<script src="data-detective-ui.js"></script>
 </body>
 </html>

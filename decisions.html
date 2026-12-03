@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Decision History · Repository of Remnants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="data-detective.css">
+</head>
+<body>
+<div class="app">
+<aside class="side" id="ddSide">
+<div class="brand"><div class="mark">RR</div><h2>Repository<br>of Remnants</h2><small>2006 – 2046</small></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="inspector.html">Data Inspector</a>
+<a href="simulation.html">Simulation</a>
+<a href="decisions.html" class="active" aria-current="page">Decision History</a>
+</nav>
+<p class="motto">Preserve.<br>Verify. Remember.</p>
+</aside>
+<main class="main">
+<div class="top"><button class="menu-btn" id="ddMenu" aria-label="Menu">☰</button><span class="label">National Museum of Human Achievements</span></div>
+<header class="head"><div><h1>Decision History</h1><p class="sub">Track all decisions and their justifications.</p></div><span class="label" id="ddLogCount"></span></header>
+<section class="card"><div class="timeline" id="ddLog"></div></section>
+<p class="commit">Our commitment: transparent, reliable and trustworthy data.</p>
+</main>
+</div>
+<script src="data-detective.js"></script>
+<script src="data-detective-ui.js"></script>
+</body>
+</html>

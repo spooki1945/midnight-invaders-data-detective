@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation · Repository of Remnants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="data-detective.css">
+</head>
+<body>
+<div class="app">
+<aside class="side" id="ddSide">
+<div class="brand"><div class="mark">RR</div><h2>Repository<br>of Remnants</h2><small>2006 – 2046</small></div>
+<nav class="nav">
+<a href="index.html">Dashboard</a>
+<a href="inspector.html">Data Inspector</a>
+<a href="simulation.html" class="active" aria-current="page">Simulation</a>
+<a href="decisions.html">Decision History</a>
+</nav>
+<p class="motto">Preserve.<br>Verify. Remember.</p>
+</aside>
+<main class="main">
+<div class="top"><button class="menu-btn" id="ddMenu" aria-label="Menu">☰</button><span class="label">National Museum of Human Achievements</span></div>
+<header class="head"><div><h1>Simulation</h1><p class="sub">Reproduce an anomaly and compare the results.</p></div></header>
+<div class="label">Choose an anomaly type</div>
+<div class="scenarios">
+<button type="button" class="scenario" data-scenario="duplicate" aria-pressed="true">Duplicate Entry</button>
+<button type="button" class="scenario" data-scenario="missing" aria-pressed="false">Missing Data</button>
+<button type="button" class="scenario" data-scenario="inconsistent" aria-pressed="false">Inconsistent Data</button>
+</div>
+<button type="button" class="btn solid" id="ddLaunch">Launch Simulation ▶</button>
+<div class="compare mt">
+<div class="card"><div class="label">Original result</div><div class="big" id="ddOriginal">–</div><p class="sub">Entries (with anomaly)</p></div>
+<div class="arrow">→</div>
+<div class="card"><div class="label">Corrected result</div><div class="big ok" id="ddCorrected">–</div><p class="sub" id="ddDelta">Entries (after fix)</p></div>
+</div>
+<section class="card mt"><h3>Explanation</h3><p id="ddAnomalyTitle">Launch a simulation to see the anomaly.</p><p class="sub" id="ddExplain"></p></section>
+<section class="card mt"><h3>Your decision</h3>
+<label class="label" for="ddMotif">Reason</label>
+<textarea id="ddMotif" rows="3" maxlength="300" placeholder="Why do you accept or defer this correction?"></textarea>
+<div class="actions"><button type="button" class="btn solid" id="ddAccept" disabled>Accept correction</button><button type="button" class="btn" id="ddVerify" disabled>Leave to verify</button></div>
+<p class="sub" id="ddSaved" role="status"></p></section>
+<section class="card mt"><div class="label">Calculation rule</div><p id="ddRule"></p></section>
+</main>
+</div>
+<script src="data-detective.js"></script>
+<script src="data-detective-ui.js"></script>
+</body>
+</html>
