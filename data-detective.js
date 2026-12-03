@@ -1,4 +1,4 @@
-// data-detective.js — Data Detective core logic for the 2006-2046 Museum (no backend/DB)
+// data-detective.js — Data Detective core logic for the 2006-2046 Museum
 
 const DD_STORAGE_KEY = "midnight_invaders_data_detective_log_v1";
 
@@ -67,14 +67,15 @@ function ddEvaluateExhibits(records = DD_BASE_RECORDS) {
 }
 
 function ddReplayAnomaly(scenarioType, records = DD_BASE_RECORDS) {
-  const corrupted = records.map((r) => ({ ...r }));
+  const sourceList = Array.isArray(records) && records.length ? records : DD_BASE_RECORDS;
+  const corrupted = sourceList.map((r) => ({ ...r }));
   let anomalyTitle = "";
   let anomalyDetail = "";
   let correctedRecords = [];
 
   if (scenarioType === "duplicate") {
-    corrupted.push({ ...records[0], source: "Doublon importé" });
-    anomalyTitle = `Doublon détecté sur l'ID "${records[0].id}"`;
+    corrupted.push({ ...sourceList[0], source: "Doublon importé" });
+    anomalyTitle = `Doublon détecté sur l'ID "${sourceList[0].id}"`;
     anomalyDetail =
       "La même œuvre apparaît deux fois. La correction retire le doublon pour éviter de gonfler le résultat.";
     const seen = new Set();

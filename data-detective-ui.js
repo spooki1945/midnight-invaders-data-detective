@@ -1,5 +1,5 @@
 // data-detective-ui.js — page wiring, theme (light default) and EN/FR switch.
-// Relies on data-detective.js (unchanged). Every block is guarded, so it is safe on any page.
+// Relies on data-detective.js. Every block is guarded, so it is safe on any page.
 (function () {
   "use strict";
   var THEME_KEY = "dd_theme", LANG_KEY = "dd_lang";
@@ -7,12 +7,11 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  var theme = store(THEME_KEY) === "dark" ? "dark" : "light";   // light is the default
+  var theme = store(THEME_KEY) === "dark" ? "dark" : "light";
   var lang = store(LANG_KEY) === "fr" ? "fr" : "en";
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.lang = lang;
 
-  // ---------- Static text (EN -> FR), matched on trimmed text nodes ----------
   var FR = {
     "Repository": "Dépôt", "of Remnants": "des Vestiges",
     "Preserve.": "Préserver.", "Verify. Remember.": "Vérifier. Se souvenir.",
@@ -41,7 +40,6 @@
   var WHY = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
   var PLACEHOLDERS = { ddMotif: WHY, ddUserMotif: WHY, ddInput: { en: "id,title,year,wing,source  (or a JSON array)", fr: "id,title,year,wing,source  (ou un tableau JSON)" } };
 
-  // ---------- Dynamic strings ----------
   var T = {
     en: {
       totalSub: function (n) { return "of " + n + " records submitted"; },
@@ -51,6 +49,7 @@
       valid: "Valid", noAnomaly: "No anomaly detected.", stamp: "Analysis run at ",
       delta: function (d) { return "Entries (after fix) · Δ " + d; },
       saved: "Decision saved. See Decision History.",
+      needMotif: "Please enter a reason before saving your decision.",
       noLog: "No decisions recorded yet. Run a simulation first.",
       count: function (n) { return n + " decision(s)"; },
       reason: "Reason: ", ACCEPTED: "Correction accepted", TO_VERIFY: "Left to verify", noMotif: "No reason given",
@@ -73,6 +72,7 @@
       valid: "Valide", noAnomaly: "Aucune anomalie détectée.", stamp: "Analyse lancée à ",
       delta: function (d) { return "Entrées (après correction) · Δ " + d; },
       saved: "Décision enregistrée. Voir l'historique des décisions.",
+      needMotif: "Veuillez saisir un motif avant d'enregistrer votre décision.",
       noLog: "Aucune décision enregistrée. Lancez d'abord une simulation.",
       count: function (n) { return n + " décision(s)"; },
       reason: "Motif : ", ACCEPTED: "Correction acceptée", TO_VERIFY: "Laissé à vérifier", noMotif: "Aucun motif précisé",
@@ -90,7 +90,6 @@
   };
   function t() { return T[lang]; }
 
-  // Strings produced by data-detective.js are French; show an English rendering in EN mode.
   var DATA_EN = [
     [/^Règle : .*$/, "Rule: count only exhibits with a unique ID, a non-empty title and a valid year between 2006 and 2046 matching the museum wing."],
     [/^Import utilisateur : (\d+) anomalie\(s\) sur (\d+) lignes$/, "User import: $1 anomaly(ies) in $2 rows"],
@@ -112,7 +111,6 @@
   }
   function pct(ev) { return ev.totalInputRecords ? (ev.count / ev.totalInputRecords) * 100 : 0; }
 
-  // ---------- User dataset (stored only in this browser) ----------
   var USER_KEY = "dd_user_dataset_v1", MAX_ROWS = 5000, MAX_BYTES = 1048576;
   var EXAMPLE = "id,title,year,wing,source\nU-01,First satellite photo,2008,2006-2016,Family archive\nU-02,Open-source robot,2019,2017-2026,School lab\nU-03,Solar kitchen,2035,2027-2046,Local museum\nU-03,Solar kitchen (copy),2035,2027-2046,Import\nU-04,Lost memory,,2027-2046,Fragile tape\nU-05,Impossible date,2090,2027-2046,Unknown";
   var userRecs = (function () { try { var a = JSON.parse(store(USER_KEY) || "null"); return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } })();
@@ -121,7 +119,7 @@
   function userMode() { return !!userRecs; }
   function getRecords() { return userRecs || DD_BASE_RECORDS; }
 
-  var typeIssues = 0, lastTypeIssues = 0;   // values whose data type is invalid (object, boolean, decimal year, text year...)
+  var typeIssues = 0, lastTypeIssues = 0;
   function toYear(v) {
     if (v == null) return null;
     if (typeof v === "number") { if (!isFinite(v) || Math.floor(v) !== v) { typeIssues++; return NaN; } return v; }
@@ -181,7 +179,6 @@
   }
 
   function init() {
-    // Collect static text nodes before anything renders
     var statics = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
     while ((n = walker.nextNode())) {
       if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
@@ -190,9 +187,13 @@
     }
 
     var side = $("ddSide"), menu = $("ddMenu");
-    if (menu && side) menu.addEventListener("click", function () { side.classList.toggle("open"); });
+    if (menu && side) {
+      menu.addEventListener("click", function () { side.classList.toggle("open"); });
+      side.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { side.classList.remove("open"); });
+      });
+    }
 
-    // Injected controls (no HTML edits needed)
     var top = document.querySelector(".top"), themeBtn, langBtn;
     if (top) {
       var ctrl = el("div", "ctrl");
@@ -211,9 +212,8 @@
       });
     }
 
-    // Page state
     var hasEval = typeof ddEvaluateExhibits === "function";
-    var state = { selected: "duplicate", current: null, saved: false, stamp: null, msg: null, userSaved: false };
+    var state = { selected: "duplicate", current: null, statusMsg: "", statusErr: false, stamp: null, msg: null, userStatusMsg: "", userStatusErr: false };
 
     function set(id, v) { var e = $(id); if (e) e.textContent = v; }
 
@@ -280,7 +280,8 @@
         set("ddOriginal", c.initialResult); set("ddCorrected", c.correctedResult);
         set("ddDelta", t().delta(c.delta)); set("ddAnomalyTitle", L(c.anomalyTitle)); set("ddExplain", L(c.anomalyDetail));
       }
-      set("ddSaved", state.saved ? t().saved : "");
+      var savedEl = $("ddSaved");
+      if (savedEl) { savedEl.textContent = state.statusMsg; savedEl.className = state.statusErr ? "bad" : "sub"; }
     }
 
     function renderHistory() {
@@ -290,7 +291,7 @@
       if (!log.length) logEl.appendChild(el("p", "sub", t().noLog));
       log.forEach(function (d) {
         var row = el("div", "entry" + (d.decision === "ACCEPTED" ? "" : " verify")), left = el("div");
-        var motif = d.motif === "Aucun motif précisé" ? t().noMotif : d.motif;
+        var motif = (!d.motif || d.motif === "Aucun motif précisé" || d.motif === "No reason given") ? t().noMotif : d.motif;
         left.appendChild(el("b", "", t()[d.decision === "ACCEPTED" ? "ACCEPTED" : "TO_VERIFY"]));
         left.appendChild(el("p", "", L(d.anomalyTitle)));
         left.appendChild(el("p", "sub", t().reason + motif + " · " + d.timestamp + " · " + d.id));
@@ -305,7 +306,8 @@
       d.textContent = u ? t().datasetUser(getRecords().length) : t().datasetSample;
       var panel = $("ddUserDecision"); if (panel) panel.hidden = !u;
       set("ddUserSummary", t().userSummary(ev.totalInputRecords, ev.count));
-      set("ddUserSaved", state.userSaved ? t().saved : "");
+      var usEl = $("ddUserSaved");
+      if (usEl) { usEl.textContent = state.userStatusMsg; usEl.className = state.userStatusErr ? "bad" : "sub"; }
       set("ddImportMsg", state.msg ? state.msg() : "");
     }
     function renderSimNote() {
@@ -331,7 +333,7 @@
         var analyze = function (text, ext) {
           var recs;
           try { recs = parseData(text, ext); } catch (e) { var code = e.message; state.msg = function () { return t()[code] || t().parseErr; }; apply(); return; }
-          saveUser(recs); state.userSaved = false; state.stamp = new Date().toLocaleTimeString();
+          saveUser(recs); state.userStatusMsg = ""; state.userStatusErr = false; state.stamp = new Date().toLocaleTimeString();
           var ev = ddEvaluateExhibits(recs);
           var tw = lastTypeIssues;
           state.msg = function () { return t().analyzed(ev.totalInputRecords, ev.count, ev.issues.length) + (tw ? t().typeWarn(tw) : ""); };
@@ -340,7 +342,7 @@
         var on = function (id, fn) { var b = $(id); if (b) b.addEventListener("click", fn); };
         on("ddAnalyze", function () { analyze(input.value); });
         on("ddExample", function () { input.value = EXAMPLE; });
-        on("ddUseSample", function () { clearUser(); state.userSaved = false; state.msg = function () { return t().sampleBack; }; apply(); });
+        on("ddUseSample", function () { clearUser(); state.userStatusMsg = ""; state.userStatusErr = false; state.msg = function () { return t().sampleBack; }; apply(); });
         var file = $("ddFile");
         on("ddPick", function () { if (file) file.click(); });
         if (file) file.addEventListener("change", function () {
@@ -355,8 +357,9 @@
         });
         var saveUserDecision = function (decision) {
           var ev = ddEvaluateExhibits(getRecords()), m = $("ddUserMotif");
-          ddSaveUserDecision({ anomalyTitle: "Import utilisateur : " + ev.issues.length + " anomalie(s) sur " + ev.totalInputRecords + " lignes", decision: decision, motif: m ? m.value : "", initialResult: ev.totalInputRecords, correctedResult: ev.count });
-          state.userSaved = true; if (m) m.value = ""; apply();
+          var res = ddSaveUserDecision({ anomalyTitle: "Import utilisateur : " + ev.issues.length + " anomalie(s) sur " + ev.totalInputRecords + " lignes", decision: decision, motif: m ? m.value : "", initialResult: ev.totalInputRecords, correctedResult: ev.count });
+          if (!res || res.ok === false) { state.userStatusMsg = t().needMotif; state.userStatusErr = true; apply(); return; }
+          state.userStatusMsg = t().saved; state.userStatusErr = false; if (m) m.value = ""; apply();
         };
         on("ddUserAccept", function () { saveUserDecision("ACCEPTED"); });
         on("ddUserVerify", function () { saveUserDecision("TO_VERIFY"); });
@@ -376,15 +379,16 @@
           });
         });
         launch.addEventListener("click", function () {
-          state.current = ddReplayAnomaly(state.selected, simRecords()); state.saved = false;
+          state.current = ddReplayAnomaly(state.selected, simRecords()); state.statusMsg = ""; state.statusErr = false;
           ["ddAccept", "ddVerify"].forEach(function (id) { var b = $(id); if (b) b.disabled = false; });
           renderSimulation();
         });
         var save = function (decision) {
           if (!state.current) return;
           var m = $("ddMotif");
-          ddSaveUserDecision({ anomalyTitle: state.current.anomalyTitle, decision: decision, motif: m ? m.value : "", initialResult: state.current.initialResult, correctedResult: state.current.correctedResult });
-          state.saved = true; if (m) m.value = ""; renderSimulation();
+          var res = ddSaveUserDecision({ anomalyTitle: state.current.anomalyTitle, decision: decision, motif: m ? m.value : "", initialResult: state.current.initialResult, correctedResult: state.current.correctedResult });
+          if (!res || res.ok === false) { state.statusMsg = t().needMotif; state.statusErr = true; renderSimulation(); return; }
+          state.statusMsg = t().saved; state.statusErr = false; if (m) m.value = ""; renderSimulation();
         };
         var a = $("ddAccept"), v = $("ddVerify");
         if (a) a.addEventListener("click", function () { save("ACCEPTED"); });
