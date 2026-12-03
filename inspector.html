@@ -23,7 +23,28 @@
 <main class="main">
 <div class="top"><button class="menu-btn" id="ddMenu" aria-label="Menu">☰</button><span class="label">National Museum of Human Achievements</span></div>
 <header class="head"><div><h1>Data Inspector</h1><p class="sub">Explore the sources and check the integrity of our data.</p></div><button class="btn" id="ddRun">▶ Run Analysis</button></header>
-<section class="grid g3">
+<section class="card" id="ddImport">
+<h3>Import your data</h3>
+<p class="sub">Paste CSV, TSV or JSON, or upload a .csv, .tsv, .json or .txt file. Columns: id, title, year, wing, source. Your data stays in this browser.</p>
+<textarea id="ddInput" rows="6" spellcheck="false" placeholder="id,title,year,wing,source"></textarea>
+<div class="actions">
+<button type="button" class="btn" id="ddPick">Upload file</button><input type="file" id="ddFile" accept=".csv,.tsv,.json,.txt,text/csv,text/tab-separated-values,text/plain,application/json" hidden>
+<button type="button" class="btn" id="ddExample">Load example</button>
+<button type="button" class="btn solid" id="ddAnalyze">Analyze my data</button>
+<button type="button" class="btn" id="ddUseSample">Use museum sample</button>
+</div>
+<p class="sub" id="ddImportMsg" role="status"></p>
+<p class="label" id="ddDataset"></p>
+<div id="ddUserDecision" class="mt" hidden>
+<h3>Your decision</h3>
+<p class="sub" id="ddUserSummary"></p>
+<label class="label" for="ddUserMotif">Reason</label>
+<textarea id="ddUserMotif" rows="2" maxlength="300"></textarea>
+<div class="actions"><button type="button" class="btn solid" id="ddUserAccept">Accept correction</button><button type="button" class="btn" id="ddUserVerify">Leave to verify</button></div>
+<p class="sub" id="ddUserSaved" role="status"></p>
+</div>
+</section>
+<section class="grid g3 mt">
 <div class="card"><div class="label">Records submitted</div><div class="big" id="ddInspTotal">–</div></div>
 <div class="card"><div class="label">Anomalies</div><div class="big" id="ddInspAnomaly">–</div></div>
 <div class="card"><div class="label">Integrity rate</div><div class="big" id="ddInspIntegrity">–</div></div>

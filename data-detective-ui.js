@@ -33,9 +33,13 @@
     "Explanation": "Explication", "Launch a simulation to see the anomaly.": "Lancez une simulation pour voir l'anomalie.",
     "Your decision": "Votre décision", "Reason": "Motif", "Accept correction": "Accepter la correction", "Leave to verify": "Laisser à vérifier",
     "Track all decisions and their justifications.": "Suivez toutes les décisions et leurs justifications.",
-    "Our commitment: transparent, reliable and trustworthy data.": "Notre engagement : des données transparentes, fiables et dignes de confiance."
+    "Our commitment: transparent, reliable and trustworthy data.": "Notre engagement : des données transparentes, fiables et dignes de confiance.",
+    "Import your data": "Importez vos données",
+    "Paste CSV, TSV or JSON, or upload a .csv, .tsv, .json or .txt file. Columns: id, title, year, wing, source. Your data stays in this browser.": "Collez du CSV, du TSV ou du JSON, ou importez un fichier .csv, .tsv, .json ou .txt. Colonnes : id, title, year, wing, source. Vos données restent dans ce navigateur.",
+    "Upload file": "Importer un fichier", "Load example": "Charger un exemple", "Analyze my data": "Analyser mes données", "Use museum sample": "Utiliser l'échantillon du musée"
   };
-  var PLACEHOLDER = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
+  var WHY = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
+  var PLACEHOLDERS = { ddMotif: WHY, ddUserMotif: WHY, ddInput: { en: "id,title,year,wing,source  (or a JSON array)", fr: "id,title,year,wing,source  (ou un tableau JSON)" } };
 
   // ---------- Dynamic strings ----------
   var T = {
@@ -50,6 +54,15 @@
       noLog: "No decisions recorded yet. Run a simulation first.",
       count: function (n) { return n + " decision(s)"; },
       reason: "Reason: ", ACCEPTED: "Correction accepted", TO_VERIFY: "Left to verify", noMotif: "No reason given",
+      datasetSample: "Active dataset: museum sample",
+      datasetUser: function (n) { return "Active dataset: your data (" + n + " rows)" + (n > 200 ? " · table shows the first 200" : ""); },
+      mine: "your data", parseEmpty: "Paste or upload some data first.", parseErr: "Could not read the data. Use CSV or JSON.",
+      tooMany: "Too many rows (max 5000).", tooBig: "File too large (max 1 MB).",
+      analyzed: function (r, v, i) { return "Analyzed " + r + " rows: " + v + " valid, " + i + " anomaly(ies)."; },
+      sampleBack: "Back to the museum sample.", userSummary: function (r, v) { return "Raw rows: " + r + " → valid: " + v; },
+      simUser: "Simulation runs on your imported data.", simFallback: "Your data needs at least 2 rows: the simulation uses the museum sample.",
+      badType: "Unsupported file type. Use .csv, .tsv, .json or .txt.", notText: "This file is not readable text.",
+      typeWarn: function (n) { return " " + n + " value(s) had an invalid data type and were flagged."; },
       themeToLight: "Switch to light theme", themeToDark: "Switch to dark theme", langBtn: "FR", langLabel: "Passer en français", menu: "Menu"
     },
     fr: {
@@ -63,6 +76,15 @@
       noLog: "Aucune décision enregistrée. Lancez d'abord une simulation.",
       count: function (n) { return n + " décision(s)"; },
       reason: "Motif : ", ACCEPTED: "Correction acceptée", TO_VERIFY: "Laissé à vérifier", noMotif: "Aucun motif précisé",
+      datasetSample: "Jeu de données actif : échantillon du musée",
+      datasetUser: function (n) { return "Jeu de données actif : vos données (" + n + " lignes)" + (n > 200 ? " · le tableau montre les 200 premières" : ""); },
+      mine: "vos données", parseEmpty: "Collez ou importez d'abord des données.", parseErr: "Données illisibles. Utilisez du CSV ou du JSON.",
+      tooMany: "Trop de lignes (max 5000).", tooBig: "Fichier trop volumineux (max 1 Mo).",
+      analyzed: function (r, v, i) { return r + " lignes analysées : " + v + " valides, " + i + " anomalie(s)."; },
+      sampleBack: "Retour à l'échantillon du musée.", userSummary: function (r, v) { return "Lignes brutes : " + r + " → valides : " + v; },
+      simUser: "La simulation utilise vos données importées.", simFallback: "Vos données doivent contenir au moins 2 lignes : la simulation utilise l'échantillon du musée.",
+      badType: "Type de fichier non pris en charge. Utilisez .csv, .tsv, .json ou .txt.", notText: "Ce fichier n'est pas du texte lisible.",
+      typeWarn: function (n) { return " " + n + " valeur(s) de type invalide ont été signalées."; },
       themeToLight: "Passer au thème clair", themeToDark: "Passer au thème sombre", langBtn: "EN", langLabel: "Switch to English", menu: "Menu"
     }
   };
@@ -71,6 +93,7 @@
   // Strings produced by data-detective.js are French; show an English rendering in EN mode.
   var DATA_EN = [
     [/^Règle : .*$/, "Rule: count only exhibits with a unique ID, a non-empty title and a valid year between 2006 and 2046 matching the museum wing."],
+    [/^Import utilisateur : (\d+) anomalie\(s\) sur (\d+) lignes$/, "User import: $1 anomaly(ies) in $2 rows"],
     [/^ID manquant$/, "Missing ID"], [/^Doublon de l'ID "(.+)"$/, 'Duplicate ID "$1"'], [/^Titre manquant$/, "Missing title"],
     [/^Année manquante ou invalide$/, "Missing or invalid year"],
     [/^Année (\d+) hors plage \(2006-2046\)$/, "Year $1 out of range (2006-2046)"],
@@ -88,6 +111,74 @@
     return s;
   }
   function pct(ev) { return ev.totalInputRecords ? (ev.count / ev.totalInputRecords) * 100 : 0; }
+
+  // ---------- User dataset (stored only in this browser) ----------
+  var USER_KEY = "dd_user_dataset_v1", MAX_ROWS = 5000, MAX_BYTES = 1048576;
+  var EXAMPLE = "id,title,year,wing,source\nU-01,First satellite photo,2008,2006-2016,Family archive\nU-02,Open-source robot,2019,2017-2026,School lab\nU-03,Solar kitchen,2035,2027-2046,Local museum\nU-03,Solar kitchen (copy),2035,2027-2046,Import\nU-04,Lost memory,,2027-2046,Fragile tape\nU-05,Impossible date,2090,2027-2046,Unknown";
+  var userRecs = (function () { try { var a = JSON.parse(store(USER_KEY) || "null"); return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } })();
+  function saveUser(r) { userRecs = r; store(USER_KEY, JSON.stringify(r)); }
+  function clearUser() { userRecs = null; try { localStorage.removeItem(USER_KEY); } catch (e) {} }
+  function userMode() { return !!userRecs; }
+  function getRecords() { return userRecs || DD_BASE_RECORDS; }
+
+  var typeIssues = 0, lastTypeIssues = 0;   // values whose data type is invalid (object, boolean, decimal year, text year...)
+  function toYear(v) {
+    if (v == null) return null;
+    if (typeof v === "number") { if (!isFinite(v) || Math.floor(v) !== v) { typeIssues++; return NaN; } return v; }
+    if (typeof v !== "string") { typeIssues++; return NaN; }
+    var s = v.trim(); if (!s) return null;
+    if (/^-?\d+$/.test(s)) return Number(s);
+    typeIssues++; return NaN;
+  }
+  function wingForYear(y) {
+    if (typeof y !== "number" || isNaN(y)) return "";
+    if (y >= 2006 && y <= 2016) return "2006-2016"; if (y >= 2017 && y <= 2026) return "2017-2026"; if (y >= 2027 && y <= 2046) return "2027-2046"; return "";
+  }
+  function str(v) { if (v == null) return ""; if (typeof v === "string" || (typeof v === "number" && isFinite(v))) return String(v).trim(); typeIssues++; return ""; }
+  function norm(o) { var y = toYear(o.year), w = str(o.wing); return { id: str(o.id), title: str(o.title), year: y, wing: w || wingForYear(y), source: str(o.source) }; }
+  function splitCsv(text, d) {
+    var rows = [], row = [], f = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === d) { row.push(f); f = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(f); f = ""; rows.push(row); row = []; }
+      else f += c;
+    }
+    row.push(f); rows.push(row);
+    return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ""; }); });
+  }
+  var ALIAS = { id: ["id"], title: ["title", "titre", "name", "nom"], year: ["year", "annee", "année"], wing: ["wing", "aile"], source: ["source"] };
+  function parseData(text, ext) {
+    typeIssues = 0; lastTypeIssues = 0;
+    text = String(text || "").replace(/^\uFEFF/, "").trim();
+    if (!text) throw new Error("parseEmpty");
+    if (/\u0000/.test(text)) throw new Error("notText");
+    var recs;
+    if (ext === "json" && text[0] !== "[" && text[0] !== "{") throw new Error("parseErr");
+    if (text[0] === "[" || text[0] === "{") {
+      var j; try { j = JSON.parse(text); } catch (e) { throw new Error("parseErr"); }
+      if (!Array.isArray(j)) j = j && j.records;
+      if (!Array.isArray(j)) throw new Error("parseErr");
+      recs = j.filter(function (o) { return o && typeof o === "object"; }).map(norm);
+    } else {
+      var first = text.split(/\r?\n/)[0], best = ",", max = -1;
+      if (ext === "tsv") best = "\t"; else [",", ";", "\t"].forEach(function (d) { var n = first.split(d).length; if (n > max) { max = n; best = d; } });
+      var rows = splitCsv(text, best), idx = { id: 0, title: 1, year: 2, wing: 3, source: 4 };
+      var head = rows[0].map(function (h) { return h.trim().toLowerCase(); }), map = {};
+      Object.keys(ALIAS).forEach(function (k) { ALIAS[k].forEach(function (a) { if (map[k] === undefined && head.indexOf(a) !== -1) map[k] = head.indexOf(a); }); });
+      if (map.id !== undefined && map.title !== undefined) { idx = { id: map.id, title: map.title, year: map.year, wing: map.wing, source: map.source }; rows = rows.slice(1); }
+      recs = rows.map(function (r) {
+        var g = function (k) { return idx[k] === undefined ? "" : r[idx[k]]; };
+        return norm({ id: g("id"), title: g("title"), year: g("year"), wing: g("wing"), source: g("source") });
+      });
+    }
+    if (!recs.length) throw new Error("parseEmpty");
+    if (recs.length > MAX_ROWS) throw new Error("tooMany");
+    lastTypeIssues = typeIssues;
+    return recs;
+  }
 
   function init() {
     // Collect static text nodes before anything renders
@@ -122,7 +213,7 @@
 
     // Page state
     var hasEval = typeof ddEvaluateExhibits === "function";
-    var state = { selected: "duplicate", current: null, saved: false, stamp: null };
+    var state = { selected: "duplicate", current: null, saved: false, stamp: null, msg: null, userSaved: false };
 
     function set(id, v) { var e = $(id); if (e) e.textContent = v; }
 
@@ -136,7 +227,7 @@
       statics.forEach(function (s) {
         s.node.nodeValue = lang === "fr" ? s.orig.replace(s.key, FR[s.key]) : s.orig;
       });
-      var ph = $("ddMotif"); if (ph) ph.setAttribute("placeholder", PLACEHOLDER[lang]);
+      Object.keys(PLACEHOLDERS).forEach(function (id) { var ph = $(id); if (ph) ph.setAttribute("placeholder", PLACEHOLDERS[id][lang]); });
       var h1 = document.querySelector("h1"), brand = lang === "fr" ? "Dépôt des Vestiges" : "Repository of Remnants";
       if (h1) document.title = h1.textContent + " · " + brand;
     }
@@ -144,7 +235,7 @@
     function renderDashboard(ev) {
       if (!$("ddTotal")) return;
       set("ddTotal", ev.count);
-      set("ddTotalSub", t().totalSub(ev.totalInputRecords));
+      set("ddTotalSub", t().totalSub(ev.totalInputRecords) + (userMode() ? " · " + t().mine : ""));
       set("ddReliability", pct(ev).toFixed(1) + "%");
       var bar = $("ddBar"); if (bar) bar.style.width = pct(ev) + "%";
       var wings = $("ddWings");
@@ -165,7 +256,7 @@
       var body = $("ddRecords"); if (!body) return;
       var box = $("ddIssues");
       body.textContent = ""; if (box) box.textContent = "";
-      DD_BASE_RECORDS.forEach(function (r) {
+      getRecords().slice(0, 200).forEach(function (r) {
         var iss = ev.issues.filter(function (i) { return i.record === r; })[0], tr = el("tr");
         [r.id, r.title, r.year, r.wing, r.source].forEach(function (v) { tr.appendChild(el("td", "", v)); });
         tr.appendChild(el("td", iss ? "bad" : "ok", iss ? iss.reasons.map(L).join("; ") : t().valid));
@@ -207,18 +298,72 @@
       });
     }
 
+    function simRecords() { return userMode() && getRecords().length >= 2 ? getRecords() : undefined; }
+    function renderUser(ev) {
+      var d = $("ddDataset"); if (!d) return;
+      var u = userMode();
+      d.textContent = u ? t().datasetUser(getRecords().length) : t().datasetSample;
+      var panel = $("ddUserDecision"); if (panel) panel.hidden = !u;
+      set("ddUserSummary", t().userSummary(ev.totalInputRecords, ev.count));
+      set("ddUserSaved", state.userSaved ? t().saved : "");
+      set("ddImportMsg", state.msg ? state.msg() : "");
+    }
+    function renderSimNote() {
+      if (!$("ddLaunch")) return;
+      var note = $("ddSimNote");
+      if (!userMode()) { if (note) note.textContent = ""; return; }
+      if (!note) { note = el("p", "sub"); note.id = "ddSimNote"; var sc = document.querySelector(".scenarios"); if (sc) sc.parentNode.insertBefore(note, sc); }
+      note.textContent = getRecords().length >= 2 ? t().simUser : t().simFallback;
+    }
+
     function apply() {
       chrome(); applyStatic();
       if (hasEval) {
-        var ev = ddEvaluateExhibits();
+        var ev = ddEvaluateExhibits(getRecords());
         set("ddRule", L(ev.rule));
-        renderDashboard(ev); renderInspector(ev); renderSimulation(); renderHistory();
+        renderDashboard(ev); renderInspector(ev); renderUser(ev); renderSimNote(); renderSimulation(); renderHistory();
       }
     }
 
     if (hasEval) {
+      var input = $("ddInput");
+      if (input) {
+        var analyze = function (text, ext) {
+          var recs;
+          try { recs = parseData(text, ext); } catch (e) { var code = e.message; state.msg = function () { return t()[code] || t().parseErr; }; apply(); return; }
+          saveUser(recs); state.userSaved = false; state.stamp = new Date().toLocaleTimeString();
+          var ev = ddEvaluateExhibits(recs);
+          var tw = lastTypeIssues;
+          state.msg = function () { return t().analyzed(ev.totalInputRecords, ev.count, ev.issues.length) + (tw ? t().typeWarn(tw) : ""); };
+          apply();
+        };
+        var on = function (id, fn) { var b = $(id); if (b) b.addEventListener("click", fn); };
+        on("ddAnalyze", function () { analyze(input.value); });
+        on("ddExample", function () { input.value = EXAMPLE; });
+        on("ddUseSample", function () { clearUser(); state.userSaved = false; state.msg = function () { return t().sampleBack; }; apply(); });
+        var file = $("ddFile");
+        on("ddPick", function () { if (file) file.click(); });
+        if (file) file.addEventListener("change", function () {
+          var f = file.files && file.files[0]; if (!f) return;
+          var mm = /\.([a-z0-9]+)$/i.exec(f.name || ""), ext = mm ? mm[1].toLowerCase() : "";
+          var okMime = /^(text\/(csv|plain|tab-separated-values)|application\/json)$/.test(f.type || "");
+          if (["csv", "tsv", "json", "txt"].indexOf(ext) === -1 && !(ext === "" && okMime)) { state.msg = function () { return t().badType; }; file.value = ""; apply(); return; }
+          if (f.size > MAX_BYTES) { state.msg = function () { return t().tooBig; }; file.value = ""; apply(); return; }
+          var rd = new FileReader();
+          rd.onload = function () { input.value = String(rd.result || ""); file.value = ""; analyze(input.value, ext); };
+          rd.readAsText(f);
+        });
+        var saveUserDecision = function (decision) {
+          var ev = ddEvaluateExhibits(getRecords()), m = $("ddUserMotif");
+          ddSaveUserDecision({ anomalyTitle: "Import utilisateur : " + ev.issues.length + " anomalie(s) sur " + ev.totalInputRecords + " lignes", decision: decision, motif: m ? m.value : "", initialResult: ev.totalInputRecords, correctedResult: ev.count });
+          state.userSaved = true; if (m) m.value = ""; apply();
+        };
+        on("ddUserAccept", function () { saveUserDecision("ACCEPTED"); });
+        on("ddUserVerify", function () { saveUserDecision("TO_VERIFY"); });
+      }
+
       var run = $("ddRun");
-      if (run) run.addEventListener("click", function () { state.stamp = new Date().toLocaleTimeString(); renderInspector(ddEvaluateExhibits()); });
+      if (run) run.addEventListener("click", function () { state.stamp = new Date().toLocaleTimeString(); renderInspector(ddEvaluateExhibits(getRecords())); });
 
       var launch = $("ddLaunch");
       if (launch) {
@@ -231,7 +376,7 @@
           });
         });
         launch.addEventListener("click", function () {
-          state.current = ddReplayAnomaly(state.selected); state.saved = false;
+          state.current = ddReplayAnomaly(state.selected, simRecords()); state.saved = false;
           ["ddAccept", "ddVerify"].forEach(function (id) { var b = $(id); if (b) b.disabled = false; });
           renderSimulation();
         });
