@@ -35,7 +35,7 @@
     "Our commitment: transparent, reliable and trustworthy data.": "Notre engagement : des données transparentes, fiables et dignes de confiance.",
     "Import your data": "Importez vos données",
     "Paste CSV, TSV or JSON, or upload a .csv, .tsv, .json or .txt file. Columns: id, title, year, wing, source. Your data stays in this browser.": "Collez du CSV, du TSV ou du JSON, ou importez un fichier .csv, .tsv, .json ou .txt. Colonnes : id, title, year, wing, source. Vos données restent dans ce navigateur.",
-    "Upload file": "Importer un fichier", "Load example": "Charger un exemple", "Analyze my data": "Analyser mes données", "Use museum sample": "Utiliser l'échantillon du musée"
+    "Upload file": "Importer un fichier", "Load example": "Charger un exemple", "Download CSV": "Télécharger le CSV", "Analyze my data": "Analyser mes données", "Use museum sample": "Utiliser l'échantillon du musée"
   };
   var WHY = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
   var PLACEHOLDERS = { ddMotif: WHY, ddUserMotif: WHY, ddInput: { en: "id,title,year,wing,source  (or a JSON array)", fr: "id,title,year,wing,source  (ou un tableau JSON)" } };
@@ -342,6 +342,18 @@
         var on = function (id, fn) { var b = $(id); if (b) b.addEventListener("click", fn); };
         on("ddAnalyze", function () { analyze(input.value); });
         on("ddExample", function () { input.value = EXAMPLE; });
+        on("ddDownload", function () {
+          var content = (input.value && input.value.trim()) ? input.value : EXAMPLE;
+          var blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "data-detective-template.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        });
         on("ddUseSample", function () { clearUser(); state.userStatusMsg = ""; state.userStatusErr = false; state.msg = function () { return t().sampleBack; }; apply(); });
         var file = $("ddFile");
         on("ddPick", function () { if (file) file.click(); });

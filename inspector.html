@@ -26,10 +26,12 @@
 <section class="card" id="ddImport">
 <h3>Import your data</h3>
 <p class="sub">Paste CSV, TSV or JSON, or upload a .csv, .tsv, .json or .txt file. Columns: id, title, year, wing, source. Your data stays in this browser.</p>
+<p class="sub">Column order (1 → 5): <code>id</code> | <code>title</code> | <code>year</code> | <code>wing</code> (<code>2006-2016</code>, <code>2017-2026</code>, <code>2027-2046</code>) | <code>source</code></p>
 <textarea id="ddInput" rows="6" spellcheck="false" placeholder="id,title,year,wing,source"></textarea>
 <div class="actions">
 <button type="button" class="btn" id="ddPick">Upload file</button><input type="file" id="ddFile" accept=".csv,.tsv,.json,.txt,text/csv,text/tab-separated-values,text/plain,application/json" hidden>
 <button type="button" class="btn" id="ddExample">Load example</button>
+<button type="button" class="btn" id="ddDownload">Download CSV</button>
 <button type="button" class="btn solid" id="ddAnalyze">Analyze my data</button>
 <button type="button" class="btn" id="ddUseSample">Use museum sample</button>
 </div>
@@ -46,11 +48,15 @@
 </section>
 <section class="grid g3 mt">
 <div class="card"><div class="label">Records submitted</div><div class="big" id="ddInspTotal">–</div></div>
-<div class="card"><div class="label">Anomalies</div><div class="big" id="ddInspAnomaly">–</div></div>
-<div class="card"><div class="label">Integrity rate</div><div class="big" id="ddInspIntegrity">–</div></div>
+<div class="card"><div class="label">Anomalies</div><div class="big bad" id="ddInspAnomaly">–</div></div>
+<div class="card"><div class="label">Integrity rate</div><div class="big ok" id="ddInspIntegrity">–</div></div>
 </section>
-<section class="card mt"><h3>Detected anomalies</h3><div id="ddIssues"></div><p class="sub" id="ddStamp"></p></section>
-<section class="card mt"><h3>Archive records</h3><div class="scroll"><table><thead><tr><th>ID</th><th>Title</th><th>Year</th><th>Wing</th><th>Source</th><th>Status</th></tr></thead><tbody id="ddRecords"></tbody></table></div></section>
+<section class="card mt"><h3>Detected anomalies</h3><div id="ddIssues"></div></section>
+<section class="card mt"><h3>Archive records</h3><p class="label" id="ddStamp"></p>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Title</th><th>Year</th><th>Wing</th><th>Source</th><th>Status</th></tr></thead>
+<tbody id="ddRecords"></tbody>
+</table></div></section>
 <section class="card mt"><div class="label">Calculation rule</div><p id="ddRule"></p></section>
 </main>
 </div>
