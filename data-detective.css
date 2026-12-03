@@ -126,4 +126,4 @@ th{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--bron
 
 /* Smooth colour change while switching theme */
 html.theme-anim *,html.theme-anim *::before,html.theme-anim *::after{transition:background-color .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}   
