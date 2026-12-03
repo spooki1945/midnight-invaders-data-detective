@@ -5,7 +5,7 @@
   --line:rgba(122,90,46,.35);--gold:#8a6a3b;--bronze:#7a5a2e;
   --cream:#2a2118;--ivory:#3d3427;--muted:#6b5f4b;
   --ok:#3d7a4d;--bad:#a8402f;
-  --solid-bg:#2a2118;--solid-fg:#f5efe2;--on-gold:#fffaf0;--glow:rgba(138,106,59,.35);--shine:rgba(255,255,255,.55);
+  --solid-bg:#2a2118;--solid-fg:#f5efe2;--on-gold:#fffaf0;--glow:rgba(138,106,59,.35);--wing1:#eadfc4;--wing2:#cfba90;--wing-fg:#2a2118;--shine:rgba(255,255,255,.55);
   --serif:"Cormorant Garamond","Playfair Display",Georgia,serif;
   --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color-scheme:light;
@@ -16,7 +16,7 @@
   --line:rgba(201,162,92,.28);--gold:#c9a25c;--bronze:#8a6a3b;
   --cream:#f1e8d4;--ivory:#d9cdb2;--muted:#9a8f78;
   --ok:#6fae7a;--bad:#c4584a;
-  --solid-bg:#f1e8d4;--solid-fg:#0b0a09;--on-gold:#0b0a09;--glow:rgba(201,162,92,.4);--shine:rgba(255,255,255,.28);
+  --solid-bg:#f1e8d4;--solid-fg:#0b0a09;--on-gold:#0b0a09;--glow:rgba(201,162,92,.4);--wing1:#3b2f21;--wing2:#17120d;--wing-fg:#f1e8d4;--shine:rgba(255,255,255,.28);
   color-scheme:dark;
 }
 *{box-sizing:border-box;margin:0}
@@ -51,13 +51,13 @@ h1{font:500 clamp(40px,6vw,68px)/1 var(--serif);color:var(--cream)}
 .card:hover{border-color:var(--gold)}
 .card h3{font:500 22px var(--serif);color:var(--cream);margin-bottom:12px}
 .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--bronze)}
-.big{font:clamp(40px,5vw,60px)/1.05 var(--serif);color:var(--cream)}
+.big{font:clamp(40px,5vw,60px)/1.05 var(--serif);color:var(--cream);font-variant-numeric:lining-nums}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 .bar{height:4px;background:var(--line);margin-top:14px}
 .bar i{display:block;height:100%;background:var(--gold);transition:width .6s}
 
-.wing{aspect-ratio:4/5;background:linear-gradient(160deg,#3b2f21,#17120d);border:1px solid var(--line);filter:sepia(.5);padding:12px;display:flex;flex-direction:column;justify-content:flex-end;color:#f1e8d4;font-size:12px}
-.wing b{font:500 28px var(--serif)}
+.wing{aspect-ratio:4/5;background:linear-gradient(160deg,var(--wing1),var(--wing2));border:1px solid var(--line);filter:sepia(.5);padding:12px;display:flex;flex-direction:column;justify-content:flex-end;color:var(--wing-fg);font-size:12px}
+.wing b{font:500 28px var(--serif);font-variant-numeric:lining-nums}
 
 .btn{background:transparent;border:1px solid var(--gold);color:var(--gold);padding:10px 20px;font:inherit;cursor:pointer;transition:.25s;display:inline-block}
 .btn:hover:not(:disabled){background:var(--gold);color:var(--on-gold)}
