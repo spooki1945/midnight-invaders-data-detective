@@ -124,6 +124,11 @@ function ddGetAuditLog() {
 }
 
 function ddSaveUserDecision({ anomalyTitle, decision, motif, initialResult, correctedResult }) {
+  const cleanMotif = (motif || "").trim();
+  if (!cleanMotif) {
+    return { ok: false, error: "Veuillez saisir un motif avant d'enregistrer la décision." };
+  }
+
   const validDecision = decision === "ACCEPTED" ? "ACCEPTED" : "TO_VERIFY";
   const entry = {
     id: `DEC-${Date.now()}`,
@@ -135,7 +140,7 @@ function ddSaveUserDecision({ anomalyTitle, decision, motif, initialResult, corr
     anomalyTitle,
     decision: validDecision,
     decisionLabel: validDecision === "ACCEPTED" ? "Correction acceptée" : "Laissé à vérifier",
-    motif: (motif || "").trim() || "Aucun motif précisé",
+    motif: cleanMotif,
     initialResult,
     correctedResult
   };
@@ -147,5 +152,5 @@ function ddSaveUserDecision({ anomalyTitle, decision, motif, initialResult, corr
   } catch {
     // Ignore storage errors in restricted browser modes
   }
-  return log;
+  return { ok: true, entry, log };
 }

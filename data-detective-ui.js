@@ -1,5 +1,5 @@
 // data-detective-ui.js — page wiring, theme (light default) and EN/FR switch.
-// Relies on data-detective.js (unchanged). Every block is guarded, so it is safe on any page.
+// Relies on data-detective.js. Every block is guarded, so it is safe on any page.
 (function () {
   "use strict";
   var THEME_KEY = "dd_theme", LANG_KEY = "dd_lang";
@@ -7,12 +7,11 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  var theme = store(THEME_KEY) === "dark" ? "dark" : "light";   // light is the default
+  var theme = store(THEME_KEY) === "dark" ? "dark" : "light";
   var lang = store(LANG_KEY) === "fr" ? "fr" : "en";
   document.documentElement.setAttribute("data-theme", theme);
   document.documentElement.lang = lang;
 
-  // ---------- Static text (EN -> FR), matched on trimmed text nodes ----------
   var FR = {
     "Repository": "Dépôt", "of Remnants": "des Vestiges",
     "Preserve.": "Préserver.", "Verify. Remember.": "Vérifier. Se souvenir.",
@@ -37,7 +36,6 @@
   };
   var PLACEHOLDER = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
 
-  // ---------- Dynamic strings ----------
   var T = {
     en: {
       totalSub: function (n) { return "of " + n + " records submitted"; },
@@ -47,6 +45,7 @@
       valid: "Valid", noAnomaly: "No anomaly detected.", stamp: "Analysis run at ",
       delta: function (d) { return "Entries (after fix) · Δ " + d; },
       saved: "Decision saved. See Decision History.",
+      needMotif: "Please enter a reason before saving your decision.",
       noLog: "No decisions recorded yet. Run a simulation first.",
       count: function (n) { return n + " decision(s)"; },
       reason: "Reason: ", ACCEPTED: "Correction accepted", TO_VERIFY: "Left to verify", noMotif: "No reason given",
@@ -60,6 +59,7 @@
       valid: "Valide", noAnomaly: "Aucune anomalie détectée.", stamp: "Analyse lancée à ",
       delta: function (d) { return "Entrées (après correction) · Δ " + d; },
       saved: "Décision enregistrée. Voir l'historique des décisions.",
+      needMotif: "Veuillez saisir un motif avant d'enregistrer votre décision.",
       noLog: "Aucune décision enregistrée. Lancez d'abord une simulation.",
       count: function (n) { return n + " décision(s)"; },
       reason: "Motif : ", ACCEPTED: "Correction acceptée", TO_VERIFY: "Laissé à vérifier", noMotif: "Aucun motif précisé",
@@ -68,7 +68,6 @@
   };
   function t() { return T[lang]; }
 
-  // Strings produced by data-detective.js are French; show an English rendering in EN mode.
   var DATA_EN = [
     [/^Règle : .*$/, "Rule: count only exhibits with a unique ID, a non-empty title and a valid year between 2006 and 2046 matching the museum wing."],
     [/^ID manquant$/, "Missing ID"], [/^Doublon de l'ID "(.+)"$/, 'Duplicate ID "$1"'], [/^Titre manquant$/, "Missing title"],
@@ -90,7 +89,6 @@
   function pct(ev) { return ev.totalInputRecords ? (ev.count / ev.totalInputRecords) * 100 : 0; }
 
   function init() {
-    // Collect static text nodes before anything renders
     var statics = [], walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
     while ((n = walker.nextNode())) {
       if (n.parentNode && /^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)) continue;
@@ -99,9 +97,13 @@
     }
 
     var side = $("ddSide"), menu = $("ddMenu");
-    if (menu && side) menu.addEventListener("click", function () { side.classList.toggle("open"); });
+    if (menu && side) {
+      menu.addEventListener("click", function () { side.classList.toggle("open"); });
+      side.querySelectorAll("a").forEach(function (link) {
+        link.addEventListener("click", function () { side.classList.remove("open"); });
+      });
+    }
 
-    // Injected controls (no HTML edits needed)
     var top = document.querySelector(".top"), themeBtn, langBtn;
     if (top) {
       var ctrl = el("div", "ctrl");
@@ -120,9 +122,8 @@
       });
     }
 
-    // Page state
     var hasEval = typeof ddEvaluateExhibits === "function";
-    var state = { selected: "duplicate", current: null, saved: false, stamp: null };
+    var state = { selected: "duplicate", current: null, statusMessage: "", statusError: false, stamp: null };
 
     function set(id, v) { var e = $(id); if (e) e.textContent = v; }
 
@@ -189,7 +190,11 @@
         set("ddOriginal", c.initialResult); set("ddCorrected", c.correctedResult);
         set("ddDelta", t().delta(c.delta)); set("ddAnomalyTitle", L(c.anomalyTitle)); set("ddExplain", L(c.anomalyDetail));
       }
-      set("ddSaved", state.saved ? t().saved : "");
+      var savedEl = $("ddSaved");
+      if (savedEl) {
+        savedEl.textContent = state.statusMessage;
+        savedEl.className = state.statusError ? "bad" : "sub";
+      }
     }
 
     function renderHistory() {
@@ -199,7 +204,7 @@
       if (!log.length) logEl.appendChild(el("p", "sub", t().noLog));
       log.forEach(function (d) {
         var row = el("div", "entry" + (d.decision === "ACCEPTED" ? "" : " verify")), left = el("div");
-        var motif = d.motif === "Aucun motif précisé" ? t().noMotif : d.motif;
+        var motif = (!d.motif || d.motif === "Aucun motif précisé" || d.motif === "No reason given") ? t().noMotif : d.motif;
         left.appendChild(el("b", "", t()[d.decision === "ACCEPTED" ? "ACCEPTED" : "TO_VERIFY"]));
         left.appendChild(el("p", "", L(d.anomalyTitle)));
         left.appendChild(el("p", "sub", t().reason + motif + " · " + d.timestamp + " · " + d.id));
@@ -211,7 +216,9 @@
       chrome(); applyStatic();
       if (hasEval) {
         var ev = ddEvaluateExhibits();
-        set("ddRule", L(ev.rule));
+        var ruleText = L(ev.rule);
+        set("ddRule", ruleText);
+        set("ddRuleBottom", ruleText);
         renderDashboard(ev); renderInspector(ev); renderSimulation(); renderHistory();
       }
     }
@@ -231,15 +238,32 @@
           });
         });
         launch.addEventListener("click", function () {
-          state.current = ddReplayAnomaly(state.selected); state.saved = false;
+          state.current = ddReplayAnomaly(state.selected);
+          state.statusMessage = "";
+          state.statusError = false;
           ["ddAccept", "ddVerify"].forEach(function (id) { var b = $(id); if (b) b.disabled = false; });
           renderSimulation();
         });
         var save = function (decision) {
           if (!state.current) return;
           var m = $("ddMotif");
-          ddSaveUserDecision({ anomalyTitle: state.current.anomalyTitle, decision: decision, motif: m ? m.value : "", initialResult: state.current.initialResult, correctedResult: state.current.correctedResult });
-          state.saved = true; if (m) m.value = ""; renderSimulation();
+          var res = ddSaveUserDecision({
+            anomalyTitle: state.current.anomalyTitle,
+            decision: decision,
+            motif: m ? m.value : "",
+            initialResult: state.current.initialResult,
+            correctedResult: state.current.correctedResult
+          });
+          if (!res || res.ok === false) {
+            state.statusMessage = t().needMotif;
+            state.statusError = true;
+            renderSimulation();
+            return;
+          }
+          state.statusMessage = t().saved;
+          state.statusError = false;
+          if (m) m.value = "";
+          renderSimulation();
         };
         var a = $("ddAccept"), v = $("ddVerify");
         if (a) a.addEventListener("click", function () { save("ACCEPTED"); });
