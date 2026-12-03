@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Musée 2006–2046 — Data Detective</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .metric-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      border-radius: 12px;
+      padding: 18px;
+      margin: 20px 0;
+    }
+    .metric-num {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #475569;
+      background: #334155;
+      color: #f8fafc;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #475569;
+    }
+    .btn-primary {
+      background: #0284c7;
+      border-color: #0284c7;
+    }
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+    .btn-accept {
+      background: #15803d;
+      border-color: #15803d;
+    }
+    .btn-verify {
+      background: #b45309;
+      border-color: #b45309;
+    }
+    .panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #f8fafc;
+      margin: 8px 0 12px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0;
+    }
+    li {
+      margin-bottom: 6px;
+    }
+    .muted {
+      color: #94a3b8;
+      font-size: 0.92rem;
+    }
+    .rule-box {
+      background: #1e293b;
+      border-left: 4px solid #38bdf8;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Musée des Réussites de l'Humanité (2006–2046)</h1>
+    <p class="muted">
+      De retour d'un bref passage en 2046 avec des souvenirs qui s'effacent, vérifiez la fiabilité des données
+      du musée avant de les valider.
+    </p>
+
+    <div class="metric-box">
+      <div>
+        <div class="muted">Œuvres fiables affichées (2006–2046)</div>
+        <div id="metric-value" class="metric-num">0</div>
+      </div>
+      <button id="toggle-btn" class="btn-primary" type="button">
+        🔍 Fiabilité du résultat (Data Detective)
+      </button>
+    </div>
+
+    <section id="panel" class="panel" hidden>
+      <h2>Data Detective : peut-on faire confiance à ce résultat ?</h2>
+
+      <h3>1. Données sources &amp; règle de calcul</h3>
+      <div id="rule-text" class="rule-box"></div>
+      <p id="summary-text" class="muted"></p>
+      <ul id="source-list"></ul>
+
+      <h3>2. Rejouer une incohérence &amp; comparer</h3>
+      <div class="row">
+        <button data-scenario="duplicate" type="button">Rejouer doublon</button>
+        <button data-scenario="missing" type="button">Rejouer donnée manquante</button>
+        <button data-scenario="inconsistent" type="button">Rejouer donnée incohérente</button>
+      </div>
+
+      <div id="replay-box" hidden>
+        <p><strong id="anomaly-title"></strong></p>
+        <p id="anomaly-detail" class="muted"></p>
+
+        <div class="compare">
+          <div class="card">
+            <div class="muted">Résultat initial (avec anomalie)</div>
+            <div id="before-val" class="card-val">-</div>
+          </div>
+          <div class="card">
+            <div class="muted">Résultat après correction</div>
+            <div id="after-val" class="card-val">-</div>
+          </div>
+        </div>
+
+        <label for="motif-input">3. Motif de votre décision :</label>
+        <input
+          id="motif-input"
+          type="text"
+          placeholder="Ex. : Doublon retiré / Donnée 2046 à vérifier"
+        />
+
+        <div class="row">
+          <button id="accept-btn" class="btn-accept" type="button">Accepter la correction</button>
+          <button id="verify-btn" class="btn-verify" type="button">Laisser à vérifier</button>
+        </div>
+      </div>
+
+      <h3>4. Journal des décisions</h3>
+      <ul id="log-list">
+        <li class="muted">Aucune décision enregistrée pour le moment.</li>
+      </ul>
+    </section>
+  </main>
+
+  <script>
+    const BASE_RECORDS = [
+      { id: "EX-01", title: "Smartphone tactile", year: 2007, wing: "2006-2016", source: "Archive 2007" },
+      { id: "EX-02", title: "Réseaux neuronaux profonds", year: 2012, wing: "2006-2016", source: "Archive 2012" },
+      { id: "EX-03", title: "Modèles ouverts & agents", year: 2023, wing: "2017-2026", source: "Archive 2023" },
+      { id: "EX-04", title: "Micro-réseaux énergétiques locaux", year: 2031, wing: "2027-2046", source: "Mémoire 2046" },
+      { id: "EX-05", title: "Dessalement solaire modulaire", year: 2038, wing: "2027-2046", source: "Mémoire 2046" }
+    ];
+
+    const RULE =
+      "Règle : compter uniquement les œuvres avec un ID unique, un titre non vide et une année valide entre 2006 et 2046 correspondant à l'aile du musée.";
+
+    let currentRecords = BASE_RECORDS.map((r) => ({ ...r }));
+    let activeReplay = null;
+    const decisionLog = [];
+
+    function validWingYear(year, wing) {
+      if (typeof year !== "number" || Number.isNaN(year) || year < 2006 || year > 2046) return false;
+      if (wing === "2006-2016") return year <= 2016;
+      if (wing === "2017-2026") return year >= 2017 && year <= 2026;
+      if (wing === "2027-2046") return year >= 2027 && year <= 2046;
+      return true;
+    }
+
+    function evaluate(records) {
+      const seen = new Set();
+      const valid = [];
+      records.forEach((item) => {
+        if (item.id && !seen.has(item.id) && item.title && validWingYear(item.year, item.wing)) {
+          seen.add(item.id);
+          valid.push(item);
+        }
+      });
+      return { valid, count: valid.length, total: records.length };
+    }
+
+    function renderMain() {
+      const res = evaluate(currentRecords);
+      document.getElementById("metric-value").textContent = String(res.count);
+      document.getElementById("rule-text").textContent = RULE;
+      document.getElementById("summary-text").textContent =
+        `Résultat fiable actuel : ${res.count} œuvre(s) valide(s) sur ${res.total} entrée(s) analysée(s).`;
+
+      const list = document.getElementById("source-list");
+      list.innerHTML = "";
+      res.valid.forEach((item) => {
+        const li = document.createElement("li");
+        li.textContent = `${item.id} — ${item.title} (${item.year}, aile ${item.wing}, source : ${item.source})`;
+        list.appendChild(li);
+      });
+    }
+
+    function renderLog() {
+      const list = document.getElementById("log-list");
+      list.innerHTML = "";
+      if (decisionLog.length === 0) {
+        list.innerHTML = '<li class="muted">Aucune décision enregistrée pour le moment.</li>';
+        return;
+      }
+      decisionLog.forEach((entry) => {
+        const li = document.createElement("li");
+        li.textContent =
+          `[${entry.time}] ${entry.decision} — ${entry.anomaly} (${entry.before} → ${entry.after}) | Motif : ${entry.motif}`;
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById("toggle-btn").addEventListener("click", () => {
+      const panel = document.getElementById("panel");
+      panel.toggleAttribute("hidden");
+    });
+
+    document.querySelectorAll("[data-scenario]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const type = btn.getAttribute("data-scenario");
+        const copy = currentRecords.map((r) => ({ ...r }));
+        let title = "";
+        let detail = "";
+        let corrected = [];
+
+        if (type === "duplicate") {
+          copy.push({ ...copy[0], source: "Import doublon" });
+          title = "Doublon détecté sur l'ID EX-01";
+          detail = "La même œuvre apparaît deux fois. La correction retire le doublon.";
+          const seen = new Set();
+          corrected = copy.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+        } else if (type === "missing") {
+          copy[copy.length - 1].year = null;
+          title = "Donnée manquante (année absente)";
+          detail = "L'année est manquante sur une entrée. La correction exclut l'entrée incomplète.";
+          corrected = copy.filter((r) => typeof r.year === "number" && !Number.isNaN(r.year));
+        } else {
+          copy[1].year = 2045;
+          title = "Donnée incohérente (année 2045 dans l'aile 2006-2016)";
+          detail = "L'année ne correspond pas à l'aile indiquée. La correction écarte la valeur incohérente.";
+          corrected = copy.filter((r) => validWingYear(r.year, r.wing));
+        }
+
+        const beforeCount = evaluate(copy).count;
+        const afterCount = evaluate(corrected).count;
+
+        activeReplay = { title, beforeCount, afterCount, corrected };
+        document.getElementById("replay-box").removeAttribute("hidden");
+        document.getElementById("anomaly-title").textContent = title;
+        document.getElementById("anomaly-detail").textContent = detail;
+        document.getElementById("before-val").textContent = String(beforeCount);
+        document.getElementById("after-val").textContent = String(afterCount);
+      });
+    });
+
+    function recordDecision(label, applyCorrection) {
+      if (!activeReplay) return;
+      const motifInput = document.getElementById("motif-input");
+      const motif = motifInput.value.trim() || "Aucun motif précisé";
+
+      decisionLog.unshift({
+        time: new Date().toLocaleTimeString(),
+        decision: label,
+        anomaly: activeReplay.title,
+        before: activeReplay.beforeCount,
+        after: activeReplay.afterCount,
+        motif
+      });
+
+      if (applyCorrection) {
+        currentRecords = activeReplay.corrected;
+        renderMain();
+      }
+      motifInput.value = "";
+      renderLog();
+    }
+
+    document.getElementById("accept-btn").addEventListener("click", () => {
+      recordDecision("Correction acceptée", true);
+    });
+
+    document.getElementById("verify-btn").addEventListener("click", () => {
+      recordDecision("Laissé à vérifier", false);
+    });
+
+    renderMain();
+  </script>
+</body>
+</html>
