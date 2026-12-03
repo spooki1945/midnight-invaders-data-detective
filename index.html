@@ -192,52 +192,21 @@
     </section>
   </main>
 
+  <script src="data-detective.js"></script>
   <script>
-    const BASE_RECORDS = [
-      { id: "EX-01", title: "Smartphone tactile", year: 2007, wing: "2006-2016", source: "Archive 2007" },
-      { id: "EX-02", title: "Réseaux neuronaux profonds", year: 2012, wing: "2006-2016", source: "Archive 2012" },
-      { id: "EX-03", title: "Modèles ouverts & agents", year: 2023, wing: "2017-2026", source: "Archive 2023" },
-      { id: "EX-04", title: "Micro-réseaux énergétiques locaux", year: 2031, wing: "2027-2046", source: "Mémoire 2046" },
-      { id: "EX-05", title: "Dessalement solaire modulaire", year: 2038, wing: "2027-2046", source: "Mémoire 2046" }
-    ];
-
-    const RULE =
-      "Règle : compter uniquement les œuvres avec un ID unique, un titre non vide et une année valide entre 2006 et 2046 correspondant à l'aile du musée.";
-
-    let currentRecords = BASE_RECORDS.map((r) => ({ ...r }));
+    let currentRecords = DD_BASE_RECORDS.map((r) => ({ ...r }));
     let activeReplay = null;
-    const decisionLog = [];
-
-    function validWingYear(year, wing) {
-      if (typeof year !== "number" || Number.isNaN(year) || year < 2006 || year > 2046) return false;
-      if (wing === "2006-2016") return year <= 2016;
-      if (wing === "2017-2026") return year >= 2017 && year <= 2026;
-      if (wing === "2027-2046") return year >= 2027 && year <= 2046;
-      return true;
-    }
-
-    function evaluate(records) {
-      const seen = new Set();
-      const valid = [];
-      records.forEach((item) => {
-        if (item.id && !seen.has(item.id) && item.title && validWingYear(item.year, item.wing)) {
-          seen.add(item.id);
-          valid.push(item);
-        }
-      });
-      return { valid, count: valid.length, total: records.length };
-    }
 
     function renderMain() {
-      const res = evaluate(currentRecords);
+      const res = ddEvaluateExhibits(currentRecords);
       document.getElementById("metric-value").textContent = String(res.count);
-      document.getElementById("rule-text").textContent = RULE;
+      document.getElementById("rule-text").textContent = res.rule;
       document.getElementById("summary-text").textContent =
-        `Résultat fiable actuel : ${res.count} œuvre(s) valide(s) sur ${res.total} entrée(s) analysée(s).`;
+        `Résultat fiable actuel : ${res.count} œuvre(s) valide(s) sur ${res.totalInputRecords} entrée(s) analysée(s).`;
 
       const list = document.getElementById("source-list");
       list.innerHTML = "";
-      res.valid.forEach((item) => {
+      res.validItems.forEach((item) => {
         const li = document.createElement("li");
         li.textContent = `${item.id} — ${item.title} (${item.year}, aile ${item.wing}, source : ${item.source})`;
         list.appendChild(li);
@@ -246,15 +215,18 @@
 
     function renderLog() {
       const list = document.getElementById("log-list");
+      const entries = ddGetAuditLog();
       list.innerHTML = "";
-      if (decisionLog.length === 0) {
+
+      if (entries.length === 0) {
         list.innerHTML = '<li class="muted">Aucune décision enregistrée pour le moment.</li>';
         return;
       }
-      decisionLog.forEach((entry) => {
+
+      entries.forEach((entry) => {
         const li = document.createElement("li");
         li.textContent =
-          `[${entry.time}] ${entry.decision} — ${entry.anomaly} (${entry.before} → ${entry.after}) | Motif : ${entry.motif}`;
+          `[${entry.timestamp}] ${entry.decisionLabel} — ${entry.anomalyTitle} (${entry.initialResult} → ${entry.correctedResult}) | Motif : ${entry.motif}`;
         list.appendChild(li);
       });
     }
@@ -262,74 +234,53 @@
     document.getElementById("toggle-btn").addEventListener("click", () => {
       const panel = document.getElementById("panel");
       panel.toggleAttribute("hidden");
+      if (!panel.hasAttribute("hidden")) {
+        renderMain();
+        renderLog();
+      }
     });
 
     document.querySelectorAll("[data-scenario]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const type = btn.getAttribute("data-scenario");
-        const copy = currentRecords.map((r) => ({ ...r }));
-        let title = "";
-        let detail = "";
-        let corrected = [];
+        const replay = ddReplayAnomaly(type, currentRecords);
 
-        if (type === "duplicate") {
-          copy.push({ ...copy[0], source: "Import doublon" });
-          title = "Doublon détecté sur l'ID EX-01";
-          detail = "La même œuvre apparaît deux fois. La correction retire le doublon.";
-          const seen = new Set();
-          corrected = copy.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
-        } else if (type === "missing") {
-          copy[copy.length - 1].year = null;
-          title = "Donnée manquante (année absente)";
-          detail = "L'année est manquante sur une entrée. La correction exclut l'entrée incomplète.";
-          corrected = copy.filter((r) => typeof r.year === "number" && !Number.isNaN(r.year));
-        } else {
-          copy[1].year = 2045;
-          title = "Donnée incohérente (année 2045 dans l'aile 2006-2016)";
-          detail = "L'année ne correspond pas à l'aile indiquée. La correction écarte la valeur incohérente.";
-          corrected = copy.filter((r) => validWingYear(r.year, r.wing));
-        }
-
-        const beforeCount = evaluate(copy).count;
-        const afterCount = evaluate(corrected).count;
-
-        activeReplay = { title, beforeCount, afterCount, corrected };
+        activeReplay = replay;
         document.getElementById("replay-box").removeAttribute("hidden");
-        document.getElementById("anomaly-title").textContent = title;
-        document.getElementById("anomaly-detail").textContent = detail;
-        document.getElementById("before-val").textContent = String(beforeCount);
-        document.getElementById("after-val").textContent = String(afterCount);
+        document.getElementById("anomaly-title").textContent = replay.anomalyTitle;
+        document.getElementById("anomaly-detail").textContent = replay.anomalyDetail;
+        document.getElementById("before-val").textContent = String(replay.initialResult);
+        document.getElementById("after-val").textContent = String(replay.correctedResult);
       });
     });
 
-    function recordDecision(label, applyCorrection) {
+    function recordDecision(decisionCode, applyCorrection) {
       if (!activeReplay) return;
       const motifInput = document.getElementById("motif-input");
-      const motif = motifInput.value.trim() || "Aucun motif précisé";
 
-      decisionLog.unshift({
-        time: new Date().toLocaleTimeString(),
-        decision: label,
-        anomaly: activeReplay.title,
-        before: activeReplay.beforeCount,
-        after: activeReplay.afterCount,
-        motif
+      ddSaveUserDecision({
+        anomalyTitle: activeReplay.anomalyTitle,
+        decision: decisionCode,
+        motif: motifInput.value,
+        initialResult: activeReplay.initialResult,
+        correctedResult: activeReplay.correctedResult
       });
 
       if (applyCorrection) {
-        currentRecords = activeReplay.corrected;
+        currentRecords = activeReplay.correctedRecords.map((r) => ({ ...r }));
         renderMain();
       }
+
       motifInput.value = "";
       renderLog();
     }
 
     document.getElementById("accept-btn").addEventListener("click", () => {
-      recordDecision("Correction acceptée", true);
+      recordDecision("ACCEPTED", true);
     });
 
     document.getElementById("verify-btn").addEventListener("click", () => {
-      recordDecision("Laissé à vérifier", false);
+      recordDecision("TO_VERIFY", false);
     });
 
     renderMain();
