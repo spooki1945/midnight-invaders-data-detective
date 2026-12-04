@@ -67,7 +67,11 @@ function ddEvaluateExhibits(records = DD_BASE_RECORDS) {
 }
 
 function ddReplayAnomaly(scenarioType, records = DD_BASE_RECORDS) {
-  const sourceList = Array.isArray(records) && records.length ? records : DD_BASE_RECORDS;
+  // Work only on the valid rows, so existing anomalies are not blamed on the injected one.
+  const validRows = ddEvaluateExhibits(Array.isArray(records) ? records : []).validItems;
+  const hasKnownWing = (list) => list.some((r) => ["2006-2016", "2017-2026", "2027-2046"].includes(r.wing));
+  let sourceList = validRows.length >= 2 ? validRows : DD_BASE_RECORDS;
+  if (scenarioType === "inconsistent" && !hasKnownWing(sourceList)) sourceList = DD_BASE_RECORDS;
   const corrupted = sourceList.map((r) => ({ ...r }));
   let anomalyTitle = "";
   let anomalyDetail = "";
@@ -89,28 +93,29 @@ function ddReplayAnomaly(scenarioType, records = DD_BASE_RECORDS) {
     corrupted[targetIndex] = { ...corrupted[targetIndex], year: null };
     anomalyTitle = `Donnée manquante (année absente sur "${corrupted[targetIndex].id}")`;
     anomalyDetail =
-      "Un souvenir de 2046 n'a pas d'année exploitable. La correction exclut l'entrée incomplète.";
+      "Une entrée n'a pas d'année exploitable. La correction exclut l'entrée incomplète.";
     correctedRecords = corrupted.filter(
       (r) => typeof r.year === "number" && !Number.isNaN(r.year)
     );
   } else {
-    corrupted[1] = { ...corrupted[1], year: 2045 };
-    anomalyTitle = `Donnée incohérente (année 2045 dans l'aile "${corrupted[1].wing}")`;
+    const t = corrupted.findIndex((r) => ["2006-2016", "2017-2026", "2027-2046"].includes(r.wing));
+    const badYear = corrupted[t].wing === "2027-2046" ? 2007 : 2045;
+    corrupted[t] = { ...corrupted[t], year: badYear };
+    anomalyTitle = `Donnée incohérente (année ${badYear} dans l'aile "${corrupted[t].wing}")`;
     anomalyDetail =
       "L'année ne correspond pas à l'aile du musée. La correction écarte la valeur incohérente.";
     correctedRecords = corrupted.filter((r) => ddIsValidYearForWing(r.year, r.wing));
   }
 
-  const initialEval = ddEvaluateExhibits(corrupted);
   const correctedEval = ddEvaluateExhibits(correctedRecords);
 
   return {
     scenarioType,
     anomalyTitle,
     anomalyDetail,
-    initialResult: initialEval.count,
+    initialResult: corrupted.length,
     correctedResult: correctedEval.count,
-    delta: correctedEval.count - initialEval.count,
+    delta: correctedEval.count - corrupted.length,
     corruptedRecords: corrupted,
     correctedRecords
   };
@@ -133,7 +138,10 @@ function ddSaveUserDecision({ anomalyTitle, decision, motif, initialResult, corr
   const validDecision = decision === "ACCEPTED" ? "ACCEPTED" : "TO_VERIFY";
   const entry = {
     id: `DEC-${Date.now()}`,
-    timestamp: new Date().toLocaleTimeString([], {
+    timestamp: new Date().toLocaleString([], {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit"

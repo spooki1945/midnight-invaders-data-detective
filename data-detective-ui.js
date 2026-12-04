@@ -35,7 +35,7 @@
     "Our commitment: transparent, reliable and trustworthy data.": "Notre engagement : des données transparentes, fiables et dignes de confiance.",
     "Import your data": "Importez vos données",
     "Paste CSV, TSV or JSON, or upload a .csv, .tsv, .json or .txt file. Columns: id, title, year, wing, source. Your data stays in this browser.": "Collez du CSV, du TSV ou du JSON, ou importez un fichier .csv, .tsv, .json ou .txt. Colonnes : id, title, year, wing, source. Vos données restent dans ce navigateur.",
-    "Upload file": "Importer un fichier", "Load example": "Charger un exemple", "Download CSV": "Télécharger le CSV", "Analyze my data": "Analyser mes données", "Use museum sample": "Utiliser l'échantillon du musée"
+    "Clear history": "Effacer l'historique", "⬇ Export CSV": "⬇ Exporter en CSV", "⬇ Export PDF": "⬇ Exporter en PDF", "Upload file": "Importer un fichier", "Load example": "Charger un exemple", "Download CSV": "Télécharger le CSV", "Analyze my data": "Analyser mes données", "Use museum sample": "Utiliser l'échantillon du musée"
   };
   var WHY = { en: "Why do you accept or defer this correction?", fr: "Pourquoi acceptez-vous ou différez-vous cette correction ?" };
   var PLACEHOLDERS = { ddMotif: WHY, ddUserMotif: WHY, ddInput: { en: "id,title,year,wing,source  (or a JSON array)", fr: "id,title,year,wing,source  (ou un tableau JSON)" } };
@@ -59,9 +59,11 @@
       tooMany: "Too many rows (max 5000).", tooBig: "File too large (max 1 MB).",
       analyzed: function (r, v, i) { return "Analyzed " + r + " rows: " + v + " valid, " + i + " anomaly(ies)."; },
       sampleBack: "Back to the museum sample.", userSummary: function (r, v) { return "Raw rows: " + r + " → valid: " + v; },
-      simUser: "Simulation runs on your imported data.", simFallback: "Your data needs at least 2 rows: the simulation uses the museum sample.",
+      simUser: "Simulation runs on the valid rows of your imported data.", simFallback: "Your data needs at least 2 valid rows: the simulation uses the museum sample.",
       badType: "Unsupported file type. Use .csv, .tsv, .json or .txt.", notText: "This file is not readable text.",
       typeWarn: function (n) { return " " + n + " value(s) had an invalid data type and were flagged."; },
+      hist: { title: "Decision history report", generated: "Generated at", count: "Decisions", id: "ID", time: "Date / time", decision: "Decision", anomaly: "Anomaly", reason: "Reason", before: "Before", after: "After", delta: "Delta", empty: "No decisions to export.", armed: "Click Clear history again to confirm (the log will be erased).", cleared: "History cleared." },
+      rep: { title: "Data Detective report", metric: "Metric", value: "Value", submitted: "Records submitted", anomalies: "Anomalies", integrity: "Integrity rate", detected: "Detected anomalies", id: "ID", titleCol: "Title", year: "Year", wing: "Wing", source: "Source", reasons: "Reason(s)", generated: "Generated at" },
       themeToLight: "Switch to light theme", themeToDark: "Switch to dark theme", langBtn: "FR", langLabel: "Passer en français", menu: "Menu"
     },
     fr: {
@@ -82,9 +84,11 @@
       tooMany: "Trop de lignes (max 5000).", tooBig: "Fichier trop volumineux (max 1 Mo).",
       analyzed: function (r, v, i) { return r + " lignes analysées : " + v + " valides, " + i + " anomalie(s)."; },
       sampleBack: "Retour à l'échantillon du musée.", userSummary: function (r, v) { return "Lignes brutes : " + r + " → valides : " + v; },
-      simUser: "La simulation utilise vos données importées.", simFallback: "Vos données doivent contenir au moins 2 lignes : la simulation utilise l'échantillon du musée.",
+      simUser: "La simulation utilise les lignes valides de vos données importées.", simFallback: "Vos données doivent contenir au moins 2 lignes valides : la simulation utilise l'échantillon du musée.",
       badType: "Type de fichier non pris en charge. Utilisez .csv, .tsv, .json ou .txt.", notText: "Ce fichier n'est pas du texte lisible.",
       typeWarn: function (n) { return " " + n + " valeur(s) de type invalide ont été signalées."; },
+      hist: { title: "Rapport de l'historique des décisions", generated: "Généré le", count: "Décisions", id: "ID", time: "Date / heure", decision: "Décision", anomaly: "Anomalie", reason: "Motif", before: "Avant", after: "Après", delta: "Écart", empty: "Aucune décision à exporter.", armed: "Cliquez à nouveau sur Effacer l'historique pour confirmer (le journal sera supprimé).", cleared: "Historique effacé." },
+      rep: { title: "Rapport Data Detective", metric: "Indicateur", value: "Valeur", submitted: "Enregistrements soumis", anomalies: "Anomalies", integrity: "Taux d'intégrité", detected: "Anomalies détectées", id: "ID", titleCol: "Titre", year: "Année", wing: "Aile", source: "Source", reasons: "Motif(s)", generated: "Généré le" },
       themeToLight: "Passer au thème clair", themeToDark: "Passer au thème sombre", langBtn: "EN", langLabel: "Switch to English", menu: "Menu"
     }
   };
@@ -99,9 +103,9 @@
     [/^Année (\d+) incohérente avec l'aile "(.+)"$/, 'Year $1 inconsistent with wing "$2"'],
     [/^Doublon détecté sur l'ID "(.+)"$/, 'Duplicate detected on ID "$1"'],
     [/^Donnée manquante \(année absente sur "(.+)"\)$/, 'Missing data (year absent on "$1")'],
-    [/^Donnée incohérente \(année 2045 dans l'aile "(.+)"\)$/, 'Inconsistent data (year 2045 in wing "$1")'],
+    [/^Donnée incohérente \(année (\d+) dans l'aile "(.+)"\)$/, 'Inconsistent data (year $1 in wing "$2")'],
     [/^La même œuvre apparaît deux fois\..*$/, "The same exhibit appears twice. The fix removes the duplicate so the result is not inflated."],
-    [/^Un souvenir de 2046 n'a pas d'année exploitable\..*$/, "A 2046 memory has no usable year. The fix excludes the incomplete entry."],
+    [/^Une entrée n'a pas d'année exploitable\..*$/, "An entry has no usable year. The fix excludes the incomplete entry."],
     [/^L'année ne correspond pas à l'aile du musée\..*$/, "The year does not match the museum wing. The fix discards the inconsistent value."]
   ];
   function L(s) {
@@ -127,6 +131,12 @@
     var s = v.trim(); if (!s) return null;
     if (/^-?\d+$/.test(s)) return Number(s);
     typeIssues++; return NaN;
+  }
+  function csvCell(v) {
+    var isNum = typeof v === "number" && isFinite(v);
+    v = v == null ? "" : String(v);
+    if (!isNum && /^[=+\-@\t\r]/.test(v)) v = "'" + v;   // block spreadsheet formula injection
+    return '"' + v.replace(/"/g, '""') + '"';
   }
   function wingForYear(y) {
     if (typeof y !== "number" || isNaN(y)) return "";
@@ -166,6 +176,7 @@
       var rows = splitCsv(text, best), idx = { id: 0, title: 1, year: 2, wing: 3, source: 4 };
       var head = rows[0].map(function (h) { return h.trim().toLowerCase(); }), map = {};
       Object.keys(ALIAS).forEach(function (k) { ALIAS[k].forEach(function (a) { if (map[k] === undefined && head.indexOf(a) !== -1) map[k] = head.indexOf(a); }); });
+      if ((map.id === undefined || map.title === undefined) && rows[0].length < 2) throw new Error("parseErr");
       if (map.id !== undefined && map.title !== undefined) { idx = { id: map.id, title: map.title, year: map.year, wing: map.wing, source: map.source }; rows = rows.slice(1); }
       recs = rows.map(function (r) {
         var g = function (k) { return idx[k] === undefined ? "" : r[idx[k]]; };
@@ -243,8 +254,9 @@
         wings.textContent = "";
         var by = {};
         ev.validItems.forEach(function (r) { (by[r.wing] = by[r.wing] || []).push(r); });
-        Object.keys(by).forEach(function (w) {
-          var d = el("div", "wing"); d.appendChild(el("b", "", by[w].length)); d.appendChild(el("span", "", w)); wings.appendChild(d);
+        var order = ["2006-2016", "2017-2026", "2027-2046"];
+        Object.keys(by).sort(function (x, y) { var i = order.indexOf(x), j = order.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); }).forEach(function (w) {
+          var d = el("div", "wing"); d.appendChild(el("b", "", by[w].length)); d.appendChild(el("span", "", w || "—")); wings.appendChild(d);
         });
       }
       var log = ddGetAuditLog(), pending = log.filter(function (e) { return e.decision === "TO_VERIFY"; }).length;
@@ -299,7 +311,8 @@
       });
     }
 
-    function simRecords() { return userMode() && getRecords().length >= 2 ? getRecords() : undefined; }
+    function simOk() { return userMode() && ddEvaluateExhibits(getRecords()).count >= 2; }
+    function simRecords() { return simOk() ? getRecords() : undefined; }
     function renderUser(ev) {
       var d = $("ddDataset"); if (!d) return;
       var u = userMode();
@@ -315,7 +328,7 @@
       var note = $("ddSimNote");
       if (!userMode()) { if (note) note.textContent = ""; return; }
       if (!note) { note = el("p", "sub"); note.id = "ddSimNote"; var sc = document.querySelector(".scenarios"); if (sc) sc.parentNode.insertBefore(note, sc); }
-      note.textContent = getRecords().length >= 2 ? t().simUser : t().simFallback;
+      note.textContent = simOk() ? t().simUser : t().simFallback;
     }
 
     function apply() {
@@ -341,9 +354,14 @@
         };
         var on = function (id, fn) { var b = $(id); if (b) b.addEventListener("click", fn); };
         on("ddAnalyze", function () { analyze(input.value); });
-        on("ddExample", function () { input.value = EXAMPLE; });
+        on("ddExample", function () { input.value = EXAMPLE; analyze(EXAMPLE); });
         on("ddDownload", function () {
-          var content = (input.value && input.value.trim()) ? input.value : EXAMPLE;
+          var recs = getRecords();
+          var content = (input.value && input.value.trim()) ? input.value :
+            "id,title,year,wing,source\n" + recs.map(function (r) {
+              return [r.id, r.title, r.year == null ? "" : r.year, r.wing, r.source]
+                .map(csvCell).join(",");
+            }).join("\n");
           var blob = new Blob(["\uFEFF" + content], { type: "text/csv;charset=utf-8;" });
           var url = URL.createObjectURL(blob);
           var a = document.createElement("a");
@@ -377,8 +395,161 @@
         on("ddUserVerify", function () { saveUserDecision("TO_VERIFY"); });
       }
 
+      function reportData() {
+        var ev = ddEvaluateExhibits(getRecords());
+        return {
+          R: t().rep, ev: ev, when: new Date().toLocaleString(),
+          issues: ev.issues.map(function (i) {
+            var r = i.record;
+            return { id: r.id, title: r.title, year: r.year == null ? "" : r.year, wing: r.wing, source: r.source, reasons: i.reasons.map(L).join("; ") };
+          })
+        };
+      }
+      function download(blob, name) {
+        var url = URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function exportCsv() {
+        var d = reportData(), R = d.R;
+        var cell = csvCell;
+        function line(arr) { return arr.map(cell).join(","); }
+        var rows = [
+          line([R.title]), line([R.generated, d.when]), "",
+          line([R.metric, R.value]),
+          line([R.submitted, d.ev.totalInputRecords]),
+          line([R.anomalies, d.ev.issues.length]),
+          line([R.integrity, pct(d.ev).toFixed(1) + "%"]), "",
+          line([R.detected]),
+          line([R.id, R.titleCol, R.year, R.wing, R.source, R.reasons])
+        ];
+        d.issues.forEach(function (x) { rows.push(line([x.id, x.title, x.year, x.wing, x.source, x.reasons])); });
+        download(new Blob(["\uFEFF" + rows.join("\r\n")], { type: "text/csv;charset=utf-8;" }), "data-detective-report.csv");
+      }
+
+      // ---- Minimal dependency-free PDF writer (A4, Helvetica) ----
+      var WIN = { 8211: 150, 8212: 151, 8216: 145, 8217: 146, 8220: 147, 8221: 148, 8230: 133, 339: 156, 338: 140, 8364: 128 };
+      function latin(sv) {
+        var out = "";
+        for (var k = 0; k < sv.length; k++) {
+          var c = sv.charCodeAt(k), ch;
+          if (c < 256) ch = sv.charAt(k); else if (WIN[c]) ch = String.fromCharCode(WIN[c]); else ch = "?";
+          if (ch === "\\" || ch === "(" || ch === ")") ch = "\\" + ch;
+          else if (ch === "\n" || ch === "\r" || ch === "\t") ch = " ";
+          out += ch;
+        }
+        return out;
+      }
+      function wrap(text, max) {
+        var words = String(text).split(/\s+/), lines = [], cur = "";
+        words.forEach(function (w) {
+          while (w.length > max) { if (cur) { lines.push(cur); cur = ""; } lines.push(w.slice(0, max)); w = w.slice(max); }
+          if (!cur) cur = w; else if ((cur + " " + w).length <= max) cur += " " + w; else { lines.push(cur); cur = w; }
+        });
+        if (cur) lines.push(cur);
+        return lines.length ? lines : [""];
+      }
+      function buildPdf(items) {
+        var pages = [[]], y = 790;
+        items.forEach(function (it) {
+          var lh = it.size * 1.45 + (it.gap || 0);
+          if (y - lh < 56) { pages.push([]); y = 790; }
+          y -= lh;
+          if (it.text) pages[pages.length - 1].push("BT /" + (it.bold ? "F2" : "F1") + " " + it.size + " Tf 50 " + y.toFixed(1) + " Td (" + latin(it.text) + ") Tj ET");
+        });
+        var out = "%PDF-1.4\n", off = [];
+        function obj(n, body) { off[n] = out.length; out += n + " 0 obj\n" + body + "\nendobj\n"; }
+        var kids = pages.map(function (_, i) { return (5 + 2 * i) + " 0 R"; }).join(" ");
+        obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+        obj(2, "<< /Type /Pages /Kids [" + kids + "] /Count " + pages.length + " >>");
+        obj(3, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+        obj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+        pages.forEach(function (cmds, i) {
+          var stream = cmds.join("\n");
+          obj(5 + 2 * i, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + (6 + 2 * i) + " 0 R >>");
+          obj(6 + 2 * i, "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream");
+        });
+        var total = 5 + 2 * pages.length, xref = out.length;
+        out += "xref\n0 " + total + "\n0000000000 65535 f \n";
+        for (var n = 1; n < total; n++) out += ("0000000000" + off[n]).slice(-10) + " 00000 n \n";
+        out += "trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+        var bytes = new Uint8Array(out.length);
+        for (var b = 0; b < out.length; b++) bytes[b] = out.charCodeAt(b) & 255;
+        return bytes;
+      }
+      function exportPdf() {
+        var d = reportData(), R = d.R, items = [];
+        items.push({ text: R.title, size: 20, bold: true, gap: 4 });
+        items.push({ text: R.generated + ": " + d.when, size: 10, gap: 14 });
+        items.push({ text: R.submitted + ": " + d.ev.totalInputRecords, size: 12 });
+        items.push({ text: R.anomalies + ": " + d.ev.issues.length, size: 12 });
+        items.push({ text: R.integrity + ": " + pct(d.ev).toFixed(1) + "%", size: 12, gap: 16 });
+        items.push({ text: R.detected + " (" + d.issues.length + ")", size: 14, bold: true, gap: 6 });
+        d.issues.forEach(function (x) {
+          var tl = wrap(x.id + " - " + x.title, 78); tl.forEach(function (l, n) { items.push({ text: l, size: 11, bold: true, gap: n === tl.length - 1 ? 4 : 0 }); });
+          wrap(R.year + ": " + x.year + "  |  " + R.wing + ": " + x.wing + "  |  " + R.source + ": " + x.source, 90).forEach(function (l) { items.push({ text: l, size: 10 }); });
+          wrap(R.reasons + ": " + x.reasons, 90).forEach(function (l) { items.push({ text: l, size: 10 }); });
+          items.push({ text: "", size: 6 });
+        });
+        download(new Blob([buildPdf(items)], { type: "application/pdf" }), "data-detective-report.pdf");
+      }
+      var bCsv = $("ddExportCsv"), bPdf = $("ddExportPdf");
+      if (bCsv) bCsv.addEventListener("click", exportCsv);
+      if (bPdf) bPdf.addEventListener("click", exportPdf);
+
+      // ---- Decision History: export + clear ----
+      var bLogCsv = $("ddLogCsv"), bLogPdf = $("ddLogPdf"), bLogClear = $("ddLogClear"), armTimer = null;
+      function logMsg(txt) { set("ddLogMsg", txt || ""); }
+      function logRows() {
+        return ddGetAuditLog().map(function (e) {
+          return {
+            id: e.id, time: e.timestamp, decision: t()[e.decision === "ACCEPTED" ? "ACCEPTED" : "TO_VERIFY"],
+            anomaly: L(e.anomalyTitle), reason: (!e.motif || e.motif === "Aucun motif précisé" || e.motif === "No reason given") ? t().noMotif : e.motif,
+            before: e.initialResult, after: e.correctedResult, delta: (e.correctedResult - e.initialResult)
+          };
+        });
+      }
+      if (bLogCsv) bLogCsv.addEventListener("click", function () {
+        var H = t().hist, rows = logRows();
+        if (!rows.length) { logMsg(H.empty); return; }
+        logMsg("");
+        var out = [csvCell(H.title), [csvCell(H.generated), csvCell(new Date().toLocaleString())].join(","), [csvCell(H.count), csvCell(rows.length)].join(","), "",
+          [H.id, H.time, H.decision, H.anomaly, H.reason, H.before, H.after, H.delta].map(csvCell).join(",")];
+        rows.forEach(function (r) { out.push([r.id, r.time, r.decision, r.anomaly, r.reason, r.before, r.after, r.delta].map(csvCell).join(",")); });
+        download(new Blob(["\uFEFF" + out.join("\r\n")], { type: "text/csv;charset=utf-8;" }), "data-detective-decisions.csv");
+      });
+      if (bLogPdf) bLogPdf.addEventListener("click", function () {
+        var H = t().hist, rows = logRows();
+        if (!rows.length) { logMsg(H.empty); return; }
+        logMsg("");
+        var items = [{ text: H.title, size: 18, bold: true, gap: 4 }, { text: H.generated + ": " + new Date().toLocaleString(), size: 10, gap: 4 }, { text: H.count + ": " + rows.length, size: 12, gap: 14 }];
+        rows.forEach(function (r) {
+          var head = wrap(r.decision + " - " + r.id, 78);
+          head.forEach(function (l, n) { items.push({ text: l, size: 11, bold: true, gap: n === head.length - 1 ? 3 : 0 }); });
+          wrap(H.time + ": " + r.time, 90).forEach(function (l) { items.push({ text: l, size: 10 }); });
+          wrap(H.anomaly + ": " + r.anomaly, 90).forEach(function (l) { items.push({ text: l, size: 10 }); });
+          wrap(H.reason + ": " + r.reason, 90).forEach(function (l) { items.push({ text: l, size: 10 }); });
+          items.push({ text: H.before + ": " + r.before + " -> " + H.after + ": " + r.after + "  (" + H.delta + " " + (r.delta > 0 ? "+" : "") + r.delta + ")", size: 10 });
+          items.push({ text: "", size: 6 });
+        });
+        download(new Blob([buildPdf(items)], { type: "application/pdf" }), "data-detective-decisions.pdf");
+      });
+      if (bLogClear) bLogClear.addEventListener("click", function () {
+        var H = t().hist;
+        if (!ddGetAuditLog().length) { logMsg(H.empty); return; }
+        if (!armTimer) {
+          logMsg(H.armed);
+          armTimer = setTimeout(function () { armTimer = null; logMsg(""); }, 6000);
+          return;
+        }
+        clearTimeout(armTimer); armTimer = null;
+        try { localStorage.removeItem(DD_STORAGE_KEY); } catch (e) {}
+        apply(); logMsg(H.cleared);
+      });
+
       var run = $("ddRun");
-      if (run) run.addEventListener("click", function () { state.stamp = new Date().toLocaleTimeString(); renderInspector(ddEvaluateExhibits(getRecords())); });
+      if (run) run.addEventListener("click", function () { state.stamp = new Date().toLocaleTimeString(); apply(); });
 
       var launch = $("ddLaunch");
       if (launch) {

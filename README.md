@@ -114,7 +114,15 @@ Click Upload file to select a .csv, .tsv, .json, or .txt file (up to 1 MB and 5,
 
 
 
-Click Load example to populate a sample dataset with anomalies.
+Click Load example to populate a sample dataset with anomalies and analyze it immediately.
+
+
+
+Click Download CSV to export your text (or the active dataset if the box is empty).
+
+
+
+Click Export CSV or Export PDF (top right) to download a report with Records submitted, Anomalies, Integrity rate and the Detected anomalies list. The report follows the selected language.
 
 
 
@@ -154,6 +162,10 @@ Click Launch Simulation ▶.
 
 
 
+If you imported data, the simulation runs on its valid rows only (at least 2 are needed, otherwise the museum sample is used).
+
+
+
 Compare Original result and Corrected result, and read the Explanation for how the anomaly affects counts and how the fix behaves.
 
 
@@ -171,6 +183,10 @@ Click Accept correction or Leave to verify.
 
 
 Open Decision History (decisions.html) to review all recorded decisions and justifications.
+
+
+
+On the Decision History page, use Export CSV or Export PDF to download the log, or Clear history (click twice to confirm) to erase it. Exports follow the selected language.
 
 
 
